@@ -50,6 +50,10 @@ export function flattenRecord(raw) {
     if (raw.data && typeof raw.data === 'object') {
         merged = {...merged, ...flattenRecord(raw.data)};
     }
+    // a paged response carries its observations in 'items': the last one is the most recent
+    if (Array.isArray(raw.items) && raw.items.length > 0) {
+        merged = {...merged, ...flattenRecord(raw.items[raw.items.length - 1])};
+    }
     if (Array.isArray(raw.values) && raw.values.length > 0) {
         if (typeof raw.values[0] === 'object') {
             merged = {...merged, ...flattenRecord(raw.values[0])};

@@ -36,8 +36,15 @@ const AUDIO_HEADER_LENGTH = 20;
 const DEFAULT_AUDIO_SAMPLE_RATE = 48000;
 
 // the audio carried by an observation rather than by a framed binary stream comes with its own
-// sample rate, the HTL scouts demodulating at 44.1 kHz
-const DEFAULT_OBSERVATION_AUDIO_SAMPLE_RATE = 44100;
+// sample rate, this being the fallback when the record does not report one
+const DEFAULT_OBSERVATION_AUDIO_SAMPLE_RATE = 48000;
+
+// the receivers squelch in hardware, so the view only gates the audio itself once the threshold
+// is raised past this. Left lower, a software gate would cut speech the receiver already passed
+const SOFTWARE_SQUELCH_THRESHOLD_DB = -95;
+
+// how long a stream may stay silent before the frame rate readout falls back to zero
+const FPS_IDLE_TIMEOUT_MS = 2000;
 
 const DEFAULT_HTL_DEMOD_MODES = ['FM', 'WFM', 'AM', 'USB', 'LSB', 'CW'];
 const HTL_CONNECTION_MODE_LABELS = {
@@ -206,8 +213,8 @@ class SdrView extends View {
      * @param {Boolean} [properties.showAudioControls] - Display the audio listening controls. Defaults to
      * true when an 'audioDataSource' property is defined
      * @param {Number} [properties.volume=80] - the initial playback volume, from 0 to 100
-     * @param {Number} [properties.squelch=-80] - the audio squelch threshold (dBFS). Audio quieter than
-     * this is not played back
+     * @param {Number} [properties.squelch=-100] - the audio squelch threshold (dBFS). The receivers
+     * squelch in hardware, so the view only gates the audio itself once this is raised past -95
      * @param {String} [properties.receiverType='rtlsdr'] - the command set of the receiver: 'rtlsdr' for
      * the flat receiver parameters, 'htl' for the HTL radio command choices
      * @param {String} [properties.connectionMode='UNKNOWN'] - the HTL connection: '1GbE', '10GbE', 'BOTH'
@@ -274,7 +281,7 @@ class SdrView extends View {
         this.showAudioControls = isDefined(props.showAudioControls) ? props.showAudioControls :
             isDefined(props.audioDataSource);
         this.volume = isDefined(props.volume) ? props.volume : 80;
-        this.squelch = isDefined(props.squelch) ? props.squelch : -80;
+        this.squelch = isDefined(props.squelch) ? props.squelch : -100;
         this.isListening = false;
         this.isRecordingAudio = false;
         this.audioContext = null;
@@ -300,7 +307,8 @@ class SdrView extends View {
         this.htlScoutId = isDefined(props.htlScoutId) ? props.htlScoutId : 0;
         this.htlScoutFrequencyHz = isDefined(props.htlScoutFrequency) ? props.htlScoutFrequency : 145000000;
         this.htlDemodMode = this.htlDemodModes[0];
-        this.htlSweepIsDefault = !isDefined(props.htlStartFrequency) && !isDefined(props.htlStopFrequency);
+        // while the user is typing in the sweep inputs the datastream no longer overwrites them
+        this.isEditingHtlSweep = false;
         // 10 GbE DDC tuner and collector, driven by the HTL panel
         this.htlTunerId = isDefined(props.htlTunerId) ? props.htlTunerId : 0;
         this.htlTunerFrequencyHz = isDefined(props.htlTunerFrequency) ? props.htlTunerFrequency : 150000000;
@@ -331,6 +339,9 @@ class SdrView extends View {
         this.fps = 0;
         this.frameCounter = 0;
         this.lastFpsTime = Date.now();
+        // when the stream goes quiet the frame counter simply stops, so the last rate would stay
+        // on screen forever. This is what the render loop measures the silence against
+        this.lastFrameTime = 0;
         this.peakFrequencyMhz = '---';
         this.peakDb = '---';
         this.tuneMhz = this.centerFrequencyHz / 1e6;
@@ -685,6 +696,11 @@ class SdrView extends View {
             (value) => this.htlStartFrequencyHz = value * 1e6, '110px');
         this.htlStopInput = this.createNumberField('Stop (MHz)', this.htlStopFrequencyHz / 1e6, 1, sweepRow,
             (value) => this.htlStopFrequencyHz = value * 1e6, '110px');
+        // hold both inputs against the datastream for as long as the user is editing either
+        for (let input of [this.htlStartInput, this.htlStopInput]) {
+            input.addEventListener('focus', () => this.isEditingHtlSweep = true);
+            input.addEventListener('input', () => this.isEditingHtlSweep = true);
+        }
         this.createSelectField('FFT Bins', [512, 1024, 2048, 4096, 8192], this.htlNumPoints, sweepRow,
             (value) => this.htlNumPoints = Number(value));
         this.createSelectField('Rate (Hz)', [1, 2, 5, 10, 15, 20, 25, 30], this.htlUpdateRate, sweepRow,
@@ -700,19 +716,31 @@ class SdrView extends View {
         this.recordingBadge = this.createElement('span', 'sdr-chip sdr-chip-danger', scoutTitleGroup, '');
         this.htlScoutNotice = this.createElement('span', 'sdr-htl-notice', scoutHeader, '(Requires a 1 GbE connection)');
 
+        // the scout settings travel together in one controlScout command, so every control here
+        // applies immediately rather than waiting for 'Apply Scout'
         const scoutRow = this.createElement('div', 'sdr-group', this.htlScoutSection);
         this.createSelectField('Scout ID', [0, 1, 2, 3], this.htlScoutId, scoutRow,
             (value) => this.htlScoutId = Number(value));
         this.htlScoutInput = this.createNumberField('Scout Freq (MHz)', this.htlScoutFrequencyHz / 1e6, 0.025,
-            scoutRow, (value) => this.htlScoutFrequencyHz = value * 1e6, '120px');
+            scoutRow, (value) => {
+                this.htlScoutFrequencyHz = value * 1e6;
+                this.selectHtlDemodForFrequency(value);
+                this.applyHtlScout();
+            }, '120px');
         this.createButton('Set Peak', 'sdr-btn-xs', scoutRow, () => this.setScoutToPeak(),
             'Set the scout frequency to the detected peak frequency');
         this.htlDemodSelect = this.createSelectField('Demod', this.htlDemodModes, this.htlDemodMode, scoutRow,
-            (value) => this.htlDemodMode = value);
+            (value) => {
+                this.htlDemodMode = value;
+                this.applyHtlScout();
+            });
+        // the sliders only command on release, so dragging does not flood the radio
         this.squelchSlider = this.createSliderField('SQL', this.squelch, -120, 0, 1, 'dB', scoutRow,
             (value) => this.squelch = value);
+        this.squelchSlider.addEventListener('change', () => this.applyHtlScout());
         this.volumeSlider = this.createSliderField('VOL', this.volume, 0, 100, 5, '%', scoutRow,
             (value) => this.setVolume(value));
+        this.volumeSlider.addEventListener('change', () => this.applyHtlScout());
         this.listenButton = this.createButton('Listen', '', scoutRow, () => this.toggleAudioListen(),
             'Play the demodulated audio in the browser');
         this.recordButton = this.createButton('Record', '', scoutRow, () => this.toggleAudioRecording(),
@@ -1096,10 +1124,10 @@ class SdrView extends View {
             if (this.tuneMhzIsDefault || Math.abs(this.tuneMhz * 1e6 - bandCenter) > bandSpan / 2.0) {
                 this.setTuneMhz(bandCenter / 1e6);
             }
-            // the sweep inputs follow the band actually reported, until the user sets them himself
-            if (this.htlSweepIsDefault) {
+            // the sweep inputs keep following the band actually reported, so they stay honest
+            // after the radio clamps a requested sweep. They are left alone while the user types
+            if (!this.isEditingHtlSweep) {
                 this.setHtlSweepRange(bandStartHz, bandStopHz);
-                this.htlSweepIsDefault = true;
             }
             // only the 1 GbE connection sweeps a band, so it identifies itself by doing so
             if (this.isHtl() && this.connectionMode === 'UNKNOWN') {
@@ -1141,6 +1169,7 @@ class SdrView extends View {
         this.frameCounter++;
 
         const now = Date.now();
+        this.lastFrameTime = now;
         if (now - this.lastFpsTime >= 1000) {
             this.fps = this.frameCounter;
             this.frameCounter = 0;
@@ -1239,6 +1268,13 @@ class SdrView extends View {
         const loop = () => {
             if (!isDefined(this.spectrumCanvas)) {
                 return;
+            }
+            // the frame rate is only recomputed by an incoming record, so a stream that fell
+            // silent would keep reading its last rate. Drop it to zero once nothing arrives
+            const now = Date.now();
+            if (this.fps !== 0 && now - this.lastFpsTime >= FPS_IDLE_TIMEOUT_MS
+                && now - this.lastFrameTime > FPS_IDLE_TIMEOUT_MS) {
+                this.fps = 0;
             }
             this.renderSpectrum();
             this.refreshReadouts();
@@ -1498,7 +1534,12 @@ class SdrView extends View {
             return;
         }
 
-        const width = Math.max(300, Math.floor(this.spectrumCanvas.clientWidth) || 600);
+        // the canvas itself measures 0 before it is laid out, so fall back to its wrapper: a
+        // backing store sized off a stale width is what skews the grid spacing against the trace
+        const measured = this.spectrumCanvas.clientWidth
+            || (this.spectrumCanvas.parentElement && this.spectrumCanvas.parentElement.clientWidth)
+            || 600;
+        const width = Math.max(300, Math.round(measured));
 
         if (this.spectrumCanvas.width !== width) {
             this.spectrumCanvas.width = width;
@@ -1553,11 +1594,28 @@ class SdrView extends View {
         this.tuneInput.value = formatFrequencyMhz(this.tuneMhz);
     }
 
+    /**
+     * Converts a mouse position into canvas coordinates. The canvas is laid out by css but drawn
+     * in its own backing store pixels, and the two only agree when the layout width happens to
+     * match: without scaling, the crosshair drifts away from the cursor.
+     * @private
+     * @param {MouseEvent} event - the mouse event
+     * @param {HTMLCanvasElement} canvas - the canvas the event happened on
+     * @return {{x: Number, y: Number}} the position in canvas coordinates
+     */
+    toCanvasCoordinates(event, canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? canvas.width / rect.width : 1;
+        const scaleY = rect.height > 0 ? canvas.height / rect.height : 1;
+        return {
+            x: (event.clientX - rect.left) * scaleX,
+            y: (event.clientY - rect.top) * scaleY
+        };
+    }
+
     onCanvasMouseMove(event, isSpectrum) {
         const canvas = isSpectrum ? this.spectrumCanvas : this.waterfallCanvas;
-        const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
+        const {x, y} = this.toCanvasCoordinates(event, canvas);
 
         this.tooltipVisible = isSpectrum;
         this.tooltipX = x;
@@ -1565,11 +1623,11 @@ class SdrView extends View {
 
         const spanHz = this.sampleRateHz;
         const startHz = this.centerFrequencyHz - spanHz / 2.0;
-        const mhz = ((startHz + (x / rect.width) * spanHz) / 1e6).toFixed(4);
+        const mhz = ((startHz + (x / canvas.width) * spanHz) / 1e6).toFixed(4);
 
         if (isSpectrum) {
             // the amplitude is only read off the plot area, the band below it being the frequency axis
-            const plotBottom = rect.height - PLOT_BOTTOM_MARGIN;
+            const plotBottom = canvas.height - PLOT_BOTTOM_MARGIN;
             const plotHeight = Math.max(1, plotBottom - PLOT_TOP);
             const clampedY = Math.max(PLOT_TOP, Math.min(plotBottom, y));
             const dbRange = Math.max(1, this.maxDb - this.minDb);
@@ -1586,11 +1644,11 @@ class SdrView extends View {
     }
 
     onCanvasClick(event) {
-        const rect = event.currentTarget.getBoundingClientRect();
-        const x = event.clientX - rect.left;
+        const canvas = event.currentTarget;
+        const {x} = this.toCanvasCoordinates(event, canvas);
         const spanHz = this.sampleRateHz;
         const startHz = this.centerFrequencyHz - spanHz / 2.0;
-        this.tuneToMhz(parseFloat(((startHz + (x / rect.width) * spanHz) / 1e6).toFixed(4)));
+        this.tuneToMhz(parseFloat(((startHz + (x / canvas.width) * spanHz) / 1e6).toFixed(4)));
     }
 
     // ------------------------------------------------------------------ receiver commands
@@ -1617,6 +1675,7 @@ class SdrView extends View {
                 this.applyHtlTuner(value);
             } else {
                 this.setHtlScoutFrequency(value * 1e6);
+                this.selectHtlDemodForFrequency(value);
                 this.applyHtlScout();
             }
         } else {
@@ -1760,7 +1819,6 @@ class SdrView extends View {
     setHtlSweepRange(startHz, stopHz) {
         this.htlStartFrequencyHz = startHz;
         this.htlStopFrequencyHz = stopHz;
-        this.htlSweepIsDefault = false;
         if (isDefined(this.htlStartInput)) {
             this.htlStartInput.value = (startHz / 1e6).toFixed(3);
             this.htlStopInput.value = (stopHz / 1e6).toFixed(3);
@@ -1776,10 +1834,11 @@ class SdrView extends View {
         if (isNaN(startHz) || isNaN(stopHz) || stopHz <= startHz) {
             return;
         }
-        this.htlSweepIsDefault = false;
+        this.isEditingHtlSweep = false;
+        // the sweep bounds are the one HTL command taking MHz: sent in Hz the radio rejects them
         this.sendHtlCommand('configureSpectrum', {
-            startFrequency: startHz,
-            stopFrequency: stopHz,
+            startFrequency: startHz / 1e6,
+            stopFrequency: stopHz / 1e6,
             numPoints: Number(this.htlNumPoints),
             updateRate: Number(this.htlUpdateRate)
         }, 'Configure Spectrum');
@@ -1804,6 +1863,22 @@ class SdrView extends View {
     }
 
     /**
+     * Switches the scout to FM over the FM broadcast band, where it is the only demodulation that
+     * makes sense. Any other band keeps whatever the user picked.
+     * @private
+     * @param {Number} mhz - the scout frequency (MHz)
+     */
+    selectHtlDemodForFrequency(mhz) {
+        if (mhz >= 88.0 && mhz <= 108.0 && this.htlDemodMode !== 'FM'
+            && this.htlDemodModes.includes('FM')) {
+            this.htlDemodMode = 'FM';
+            if (isDefined(this.htlDemodSelect)) {
+                this.htlDemodSelect.value = 'FM';
+            }
+        }
+    }
+
+    /**
      * Points the signal scout at the peak currently detected in the spectrum.
      */
     setScoutToPeak() {
@@ -1812,6 +1887,8 @@ class SdrView extends View {
             return;
         }
         this.setHtlScoutFrequency(peakMhz * 1e6);
+        this.selectHtlDemodForFrequency(peakMhz);
+        this.applyHtlScout();
     }
 
     /**
@@ -1893,16 +1970,14 @@ class SdrView extends View {
      * Asks the radio to publish its latest core unit status.
      */
     applyHtlRefreshStatus() {
-        this.sendHtlCommand('refreshStatus', {confirm: true}, 'Refresh Status');
+        // these two take no parameters: a 'confirm' the schema does not declare is rejected
+        this.sendHtlCommand('refreshStatus', {}, 'Refresh Status');
     }
 
     /**
      * Starts the selected format service.
      */
     applyHtlStartService() {
-        if (!isDefined(this.htlServiceName) || this.htlServiceName === '') {
-            return;
-        }
         this.sendHtlCommand('startService', {serviceName: this.htlServiceName},
             `Start Service ${this.htlServiceName}`);
     }
@@ -1911,7 +1986,7 @@ class SdrView extends View {
      * Resets the tuners and the collectors to their factory defaults.
      */
     resetHtlUnit() {
-        this.sendHtlCommand('resetUnit', {confirm: true}, 'Reset Unit');
+        this.sendHtlCommand('resetUnit', {}, 'Reset Unit');
     }
 
     /**
@@ -2058,10 +2133,10 @@ class SdrView extends View {
     }
 
     /**
-     * Plays back the demodulated audio of one observation, and measures its level. The audio is
-     * gated by the squelch, so anything quieter than the threshold is measured but not played.
+     * Plays back the demodulated audio of one observation, and measures its level. Every frame is
+     * measured, but only a squelch raised past the hardware's own gates the playback.
      * @param {any} rawAudio - the PCM payload, as signed 16 bits little endian samples
-     * @param {Number} [sampleRate=44100] - the sample rate (Hz)
+     * @param {Number} [sampleRate=48000] - the sample rate (Hz)
      * @param {Number} [channels=1] - the channel count
      */
     handleAudioObservation(rawAudio, sampleRate, channels) {
@@ -2086,7 +2161,12 @@ class SdrView extends View {
         this.refreshAudioMeter();
         this.refreshToggles();
 
-        if (!this.isListening || this.audioLevelDb < this.squelch) {
+        if (!this.isListening) {
+            return;
+        }
+        // the receiver already squelched this audio in hardware. Only gate it here once the user
+        // raised the threshold past that, otherwise speech the receiver passed would be cut
+        if (this.squelch > SOFTWARE_SQUELCH_THRESHOLD_DB && this.audioLevelDb < this.squelch) {
             return;
         }
 
@@ -2132,8 +2212,25 @@ class SdrView extends View {
         this.initAudioEngine(this.audioSampleRate);
         this.setVolume(this.volume);
 
-        // the HTL scouts carry their own demodulation, set through the scout controls
-        if (!this.isHtl() && this.audioMode === 'OFF') {
+        if (this.isHtl()) {
+            // an HTL scout only demodulates what it is pointed at, so make sure it sits inside
+            // the swept band before asking it for audio
+            if (this.hasStartStop) {
+                const startMhz = Math.min(this.htlStartFrequencyHz, this.htlStopFrequencyHz) / 1e6;
+                const stopMhz = Math.max(this.htlStartFrequencyHz, this.htlStopFrequencyHz) / 1e6;
+                const scoutMhz = this.htlScoutFrequencyHz / 1e6;
+                if (scoutMhz < startMhz || scoutMhz > stopMhz) {
+                    const inBand = (this.tuneMhz >= startMhz && this.tuneMhz <= stopMhz) ?
+                        this.tuneMhz : parseFloat(((startMhz + stopMhz) / 2.0).toFixed(3));
+                    this.setHtlScoutFrequency(inBand * 1e6);
+                }
+            }
+            this.selectHtlDemodForFrequency(this.htlScoutFrequencyHz / 1e6);
+            this.applyHtlScout();
+            return;
+        }
+
+        if (this.audioMode === 'OFF') {
             const mhz = this.tuneMhz;
             let mode = 'NFM';
             if (mhz >= 88.0 && mhz <= 108.0) {
@@ -2216,6 +2313,7 @@ class SdrView extends View {
         this.isLive = false;
         this.fps = 0;
         this.frameCounter = 0;
+        this.lastFrameTime = 0;
         this.numBins = 0;
         this.hasStartStop = false;
         this.nextAudioStartTime = 0;

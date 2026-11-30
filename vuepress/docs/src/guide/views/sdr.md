@@ -80,8 +80,9 @@ new SdrView({
 
 A driver demodulating in place instead carries the audio in the spectrum observations themselves. The
 layer then reports it as its ***audio*** property and no `audioDataSource` is needed. Such audio is
-measured and squelched: the view computes the RMS level of every frame, shows it on a level meter and
-only plays frames louder than the ***squelch*** threshold.
+measured: the view computes the RMS level of every frame and shows it on a level meter. The receivers
+squelch in hardware, so the view only gates the playback itself once ***squelch*** is raised past -95
+dBFS. Left at its default of -100 it measures without gating, and nothing the receiver passed is cut.
 
 ## HTL radio
 
@@ -96,19 +97,26 @@ than sending the flat receiver parameters:
       "scoutId": 0,
       "centerFrequency": 145000000,
       "demodMode": "FM",
-      "squelch": -80,
+      "squelch": -100,
       "volume": 75
     }
   }
 }
 ```
 
+Mind the units: every HTL command takes frequencies in Hz except ***configureSpectrum***, whose
+`startFrequency` and `stopFrequency` are MHz. The radio rejects the sweep outright when they are sent
+in Hz.
+
 The receiver bar is then replaced by the HTL control panel, opened with the *HTL Controls* button:
 
-- the **spectrum scanner**: the swept band, the FFT bin count and the update rate (`configureSpectrum`),
+- the **spectrum scanner**: the swept band, the FFT bin count and the update rate (`configureSpectrum`).
+  The start and stop inputs keep following the band the radio actually reports, so they stay honest
+  after it clamps a requested sweep, and are only left alone while they are being edited,
 - the **signal scout and its audio**: the scout, its frequency, its demodulation, the squelch, the
   volume, the listening toggle, the recording toggle (`controlScout`, `startAudioRecording`,
-  `stopAudioRecording`) and a live audio level meter,
+  `stopAudioRecording`) and a live audio level meter. These settings travel together in one
+  `controlScout`, so each control applies as soon as it is changed, the sliders on release,
 - the **10 GbE DDC tuner and collector**: tuner, tuning mode, Tx/Rx, AGC, preamp, IQ slot, bandwidth
   (`configureTuner`, `startCollector`, `stopCollector`, `halt`),
 - the **unit actions**: `refreshStatus`, `startService`, `resetUnit` and `rebootUnit`.
@@ -119,7 +127,10 @@ all of them. It defaults to `UNKNOWN`, which leaves the 1 GbE controls enabled a
 soon as a swept band is observed. It can also be set at runtime with `setConnectionMode(mode)`.
 
 Tuning follows the same split: over 10 GbE the tuning controls drive the DDC tuner, otherwise they
-drive the signal scout inside the swept band.
+drive the signal scout inside the swept band. Pointing the scout anywhere in the FM broadcast band
+(88 - 108 MHz) also switches it to `FM`, that being the only demodulation that makes sense there; any
+other band keeps whatever was picked. Turning the audio on pulls a scout that sits outside the swept
+band back inside it first, since a scout can only demodulate what the radio is sweeping.
 
 ```javascript
 new SdrView({
@@ -128,7 +139,7 @@ new SdrView({
     receiverType: 'htl',
     connectionMode: 'BOTH',
     controlStream: radioControl,
-    squelch: -80,
+    squelch: -100,
     volume: 75
 });
 ```

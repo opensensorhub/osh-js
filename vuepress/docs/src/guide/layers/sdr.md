@@ -15,8 +15,8 @@ The SdrLayer is of the type ***sdr***.
 ## Field detection
 
 SDR datastreams expose their spectrum under many different names and nesting levels. When no getter is
-given for a field, the layer flattens the record (digging through `result`, `data` and any nested output
-object) and looks the field up by name:
+given for a field, the layer flattens the record (digging through `result`, `data`, the last entry of a
+paged `items` array, and any nested output object) and looks the field up by name:
 
 | Property | Record fields looked up |
 | --- | --- |
