@@ -14,7 +14,7 @@
 
  ******************************* END LICENSE BLOCK ***************************/
 
-import Ajax from '../connector/Ajax.js';
+import HttpConnector from '../connector/HttpConnector.js';
 import {randomUUID} from "../utils/Utils.js";
 
 /**
@@ -30,7 +30,7 @@ class DataSink {
      */
     constructor(name, properties) {
         if (properties.protocol === 'http') {
-            this.connector = new Ajax(this.buildUrl(properties));
+            this.connector = new HttpConnector(this.buildUrl(properties));
             this.connector.onError = this.onCatchError.bind(this);
             this.connector.onSuccess = this.onCatchSuccess.bind(this);
         }
