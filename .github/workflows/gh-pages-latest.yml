@@ -95,4 +95,4 @@ jobs:
           branch: gh-pages
           folder: deploy
           target-folder: latest
-          clean: false
+          clean: true # changing to true to clean out old files

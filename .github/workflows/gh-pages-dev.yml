@@ -106,4 +106,4 @@ jobs:
           branch: gh-pages
           folder: deploy
           target-folder: dev
-          clean: false
+          clean: true
