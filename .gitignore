@@ -2,8 +2,6 @@
 **/.settings
 **/.externalToolBuilders
 **/.idea
-**/package-lock.json
-**/yarn.lock
 Toolkit/node_modules
 Toolkit/vendor
 Toolkit/.idea

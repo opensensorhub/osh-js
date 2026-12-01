@@ -1,18 +1,10 @@
 export const VERSION = '2.2.0';
-export { default as  Ajax } from './connector/Ajax.js';
 export { default as  DataConnector } from './connector/DataConnector.js';
-export { default as  Status } from './connector/Status.js';
 export { default as  TopicConnector } from './connector/TopicConnector.js';
 export { default as  WebSocketConnector } from './connector/WebSocketConnector.js';
 export { default as  MqttConnector } from './connector/MqttConnector.js';
 export { default as  DataSynchronizer } from './timesync/DataSynchronizer.js';
-export { default as  DataSource } from './datasource/DataSource.js';
-export { default as  SosGetResult } from './datasource/sos/SosGetResult.js';
-export { default as  SweApiFetch } from './datasource/sweapi/SweApiFetch.js';
 export { default as ConSysApi } from './datasource/consysapi/ConSysApi.datasource.js'
-export { default as  OrientationQuaternion  } from '../ext/datasource/OrientationQuaternion.js';
-export { default as  SosGetFois } from './datasource/sos/SosGetFois.js';
-export { default as  TimeSeriesDataSource } from './datasource/TimeSeriesDataSource.js';
 export { default as  DataSenderController } from './datapush/DataSenderController.js';
 export { default as  DataSink } from './datapush/DataSink.js';
 export { default as  PtzTasking } from './datapush/PtzTasking.js';
@@ -104,7 +96,6 @@ export { default as  Collection } from './consysapi/Collection.js';
 export { default as  ObservationsCollection } from './consysapi/ObservationsCollection.js';
 export { default as  ConnectedSystemsApi } from './consysapi/ConnectedSystemsApi.js';
 
-export { default as  File } from '../ext/datasource/File.js';
 export { default as  FileConnector } from '../ext/connector/FileConnector.js';
 
 export * from './Constants.js';
