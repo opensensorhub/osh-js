@@ -65,7 +65,7 @@ import {
     PolylineColorAppearance,
     LabelStyle,
     Terrain
-} from "@cesium/engine";
+} from "cesium";
 
 import { Viewer } from "@cesium/widgets";
 import "@cesium/widgets/Source/widgets.css";

@@ -38,7 +38,6 @@ module.exports = {
         splitChunks: {
             chunks: 'async',
             minSize: 30000,
-            maxSize: 0,
             minChunks: 1,
             maxAsyncRequests: 6,
             maxInitialRequests: 4,
@@ -84,7 +83,7 @@ module.exports = {
                 {from: 'source/core/resources/images', to: path.join(DIR_OUTPUT, 'images')},
                 {from: 'source/', to: path.join(DIR_OUTPUT, 'source')},
                 {from: 'libs/', to: path.join(DIR_OUTPUT, 'libs')},
-                { from: path.resolve(__dirname, 'node_modules/cesium/Source/Workers'), to: path.join(DIR_OUTPUT, 'Workers') },
+                { from: path.resolve(__dirname, 'node_modules/cesium/Source/ThirdParty'), to: path.join(DIR_OUTPUT, 'ThirdParty') },
                 { from: path.resolve(__dirname, 'node_modules/cesium/Source/Assets'), to: path.join(DIR_OUTPUT, 'Assets') },
                 { from: path.resolve(__dirname, 'node_modules/cesium/Source/Widgets'), to: path.join(DIR_OUTPUT, 'Widgets') },
             ]
