@@ -53,8 +53,8 @@ jobs:
         run: yarn --cwd demos/earthquake install --frozen-lockfile && yarn --cwd demos/earthquake prod
       - name: Build demo - misb
         run: yarn --cwd demos/misb install --frozen-lockfile && yarn --cwd demos/misb prod
-      - name: Build demo - consysapi
-        run: yarn --cwd demos/consysapi install --frozen-lockfile && yarn --cwd demos/consysapi prod
+      - name: Build demo - sweapi
+        run: yarn --cwd demos/sweapi install --frozen-lockfile && yarn --cwd demos/sweapi prod
       - name: Build demo - tasking
         run: yarn --cwd demos/tasking install --frozen-lockfile && yarn --cwd demos/tasking prod
       - name: Build demo - video-display/video-display-advanced-vuejs
@@ -77,7 +77,7 @@ jobs:
           mkdir -p deploy/demos/dynamic-android
           mkdir -p deploy/demos/earthquake
           mkdir -p deploy/demos/misb
-          mkdir -p deploy/demos/consysapi
+          mkdir -p deploy/demos/sweapi
           mkdir -p deploy/demos/tasking
           mkdir -p deploy/demos/video-display-advanced-vuejs
           mkdir -p deploy/demos/video-display-vuejs
@@ -94,7 +94,7 @@ jobs:
           cp -r demos/dynamic-android/dist/* deploy/demos/dynamic-android
           cp -r demos/earthquake/dist/* deploy/demos/earthquake
           cp -r demos/misb/dist/* deploy/demos/misb
-          cp -r demos/consysapi/dist/* deploy/demos/consysapi
+          cp -r demos/sweapi/dist/* deploy/demos/sweapi
           cp -r demos/tasking/dist/* deploy/demos/tasking
           cp -r demos/video-display/video-display-advanced-vuejs/dist/* deploy/demos/video-display-advanced-vuejs
           cp -r demos/video-display/video-display-vuejs/dist/* deploy/demos/video-display-vuejs
