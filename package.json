@@ -1,6 +1,6 @@
 {
   "name": "@osh/osh-js",
-  "version": "3.1.5",
+  "version": "3.1.6",
   "description": "OSH javascript Toolkit",
   "main": "source/core/OSH.js",
   "repository": {
