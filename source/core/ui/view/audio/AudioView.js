@@ -13,6 +13,7 @@ import View from "../View.js";
 import { isDefined } from "../../../utils/Utils";
 import FfmpegAudio from "./decoder/FfmpegAudio";
 import WebCodecApi from "./decoder/WebCodecApi";
+import PcmDecoder, {isPcmCodec} from "./decoder/PcmDecoder.js";
 
 /**
  * This class is in charge of listening Audio using either default native WebAPI or compatible WebCodec(if supported)
@@ -108,22 +109,32 @@ class AudioView extends View {
     }
 
     initDecoder(compression) {
-        try {
-            //TODO: since the WebCodec API changed after chrome >=94, we need to detect correctly which version
-            // of the browser is used to be sure to apply the right decoder
-            // this.decoder = new WebCodecApi({
-            this.decoder = new FfmpegAudio({
+        // uncompressed PCM needs no codec library: it is decoded in place
+        if (isPcmCodec(compression)) {
+            this.decoder = new PcmDecoder({
                 ...this.properties,
                 codec: compression,
                 audioCtx: this.audioCtx
             });
-            console.warn('using WebCodec for audio decoding');
-        } catch (error) {
-            this.decoder = new FfmpegAudio({
-                ...this.properties,
-                audioCtx: this.audioCtx
-            });
-            console.warn('using FfmpegAudio for audio decoding');
+            console.info('using PcmDecoder for audio decoding');
+        } else {
+            try {
+                //TODO: since the WebCodec API changed after chrome >=94, we need to detect correctly which version
+                // of the browser is used to be sure to apply the right decoder
+                // this.decoder = new WebCodecApi({
+                this.decoder = new FfmpegAudio({
+                    ...this.properties,
+                    codec: compression,
+                    audioCtx: this.audioCtx
+                });
+                console.warn('using WebCodec for audio decoding');
+            } catch (error) {
+                this.decoder = new FfmpegAudio({
+                    ...this.properties,
+                    audioCtx: this.audioCtx
+                });
+                console.warn('using FfmpegAudio for audio decoding');
+            }
         }
         this.decoder.onDecodedBuffer = this.onDecodedBuffer.bind(this);
     }
@@ -223,18 +234,15 @@ class AudioView extends View {
             for (let i = 0; i < values.length; i++) {
                 const value = values[i];
                 if (!this.isInitContext) {
-                    this.codec = value.frameData.compression;
-                    this.initAudioContext(value.sampleRate, value.frameData.compression.toLowerCase(), value.timestamp);
+                    // an encoded record names its own codec. An uncompressed one carries no such
+                    // field, its frameData being the samples themselves, so the view's own codec
+                    // stands in rather than being dereferenced off the payload
+                    const reported = (isDefined(value.frameData) && isDefined(value.frameData.compression)) ?
+                        value.frameData.compression : this.properties.codec;
+                    this.codec = reported;
+                    this.initAudioContext(value.sampleRate, String(reported).toLowerCase(), value.timestamp);
                 }
-                if (this.properties.codec === 'raw') {
-                    const frame = new Float32Array(value.frameData);
-
-                    let audioBuffer = this.audioCtx.createBuffer(1, frame.length, this.audioCtx.sampleRate);
-                    audioBuffer.copyToChannel(frame, 0, 0);
-                    this.onDecodedBuffer(audioBuffer, value.timestamp);
-                } else {
-                    this.decoder.decode(value, value.timestamp);
-                }
+                this.decoder.decode(value, value.timestamp);
             }
         }
     }
@@ -266,10 +274,12 @@ class AudioView extends View {
     }
 
     setGain(value) {
+        // kept on the properties too: initAudioContext reads the gain back from there, so a gain
+        // set before the first record arrives would otherwise be lost when the context is built
+        this.properties.gain = value;
+        this.gain = value;
         if (isDefined(this.gainNode)) {
             this.gainNode.gain.setValueAtTime(value, 0);
-        } else {
-            this.gain = value;
         }
     }
 }
