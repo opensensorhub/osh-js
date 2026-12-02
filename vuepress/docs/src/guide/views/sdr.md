@@ -1,6 +1,20 @@
 # SDR
 
-The SdrView displays the RF spectrum of a Software Defined Radio as two stacked canvases:
+The SdrView displays the RF spectrum of a Software Defined Radio as two stacked canvases. It is
+an assembly of four views sharing one model, each of which can also be used on its own:
+
+| View | Shows |
+| --- | --- |
+| [SdrSpectrumView](#spectrum-waterfall-and-controls-apart) | the spectrum analyzer canvas |
+| [SdrWaterfallView](#spectrum-waterfall-and-controls-apart) | the waterfall spectrogram canvas |
+| [SdrControlView](#spectrum-waterfall-and-controls-apart) | the tuning, display, receiver and audio controls |
+| [SdrStatusView](#spectrum-waterfall-and-controls-apart) | the stream state, frequency plan, peak and frame rate |
+
+Receiver specifics live behind a [profile](#receiver-profiles) rather than in any of the views.
+
+## Together
+
+The SdrView stacks all four in one container:
 
 - a **spectrum analyzer** (amplitude vs frequency) with a dBFS grid, a frequency grid and axis, the
   center frequency marker, the tuned frequency marker, a peak hold trace and a hover crosshair,
@@ -17,8 +31,39 @@ automatic dB floor/ceiling tracking, frame rate measurement and a 256 entry colo
 
 ## Supported layers
 
-The view supports type layers:
+Every one of these views supports type layers:
 - sdr
+
+## Spectrum, waterfall and controls apart
+
+Build the views yourself when they belong in different places on the page, or when only some of
+them are wanted. They have the same properties the SdrView passes down, plus a ***height*** each
+for the two canvases.
+
+What ties them together is the **SdrModel**: the frequency plan, the dB window, the smoothed
+spectrum and the receiver settings. Hand the same one to several views and they stay in step —
+the waterfall colours its rows against the dB window the spectrum is drawn in, and a click on
+either canvas tunes through whichever control view shares that model. Give them none and each
+builds its own, which is what makes a lone spectrum canvas work.
+
+A view handed a model registers no layer: whoever owns the model feeds it, so a record is folded
+in once however many views are watching.
+
+```javascript
+// one view owns the layer and feeds the model, the rest read it
+const status = new SdrStatusView({container: 'status', layers: [spectrumLayer]});
+const model = status.model;
+
+new SdrControlView({container: 'controls', model, controlStream: receiverControl});
+new SdrSpectrumView({container: 'spectrum', model, height: 300});
+new SdrWaterfallView({container: 'waterfall', model, height: 120, colorPalette: 'viridis'});
+```
+
+A single canvas with nothing else needs no model of its own:
+
+```javascript
+new SdrSpectrumView({container: 'spectrum', layers: [spectrumLayer], showHeader: false});
+```
 
 ## Receiver control
 
@@ -58,31 +103,111 @@ focus.
 
 ## Audio
 
-Given an ***audioDataSource*** carrying the demodulated audio, the view plays it back through the Web
-Audio API and adds the listening controls: a *Listen* / *Muted* toggle, a volume slider and a *Record*
-button. Picking a demodulation mode other than `OFF` starts the playback, and picking `OFF` stops it.
-Turning the audio on while the receiver is not demodulating selects the mode matching the tuned
-frequency: `WFM` over the FM broadcast band, `AM` over the airband, `NFM` elsewhere.
-
-The audio frames are expected as SWE binary records: a 20 bytes big endian header carrying the sample
-rate, the channel count and the payload length, followed by signed 16 bits PCM samples. The binary
-payload is looked up in the record by name; give a ***getAudioFrame*** function when your parser puts
-it somewhere else.
+The SDR views play no audio themselves. Demodulated audio is a stream like any other audio in osh-js:
+it travels through an **AudioDataLayer** into an **AudioView**, which decodes it and queues it against
+a clock. Hand the layers to ***audioLayers*** and the control view builds that AudioView, keeps it
+hidden, and drives it from the listening controls — a *Listen* toggle, a volume slider, a squelch
+slider and a *Record* button.
 
 ```javascript
+import AudioDataLayer from 'osh-js/core/ui/layer/AudioDataLayer.js';
+
 new SdrView({
     // ...
-    audioDataSource: audioDataSource,
-    getAudioFrame: (rec) => rec.samples,
-    volume: 80
+    audioLayers: [new AudioDataLayer({
+        dataSourceId: audioDataSource.id,
+        getFrameData:  (rec) => rec.result.audioData,
+        getSampleRate: (rec) => rec.result.sampleRate,
+        getChannels:   (rec) => rec.result.channels,
+        getTimestamp:  (rec) => new Date(rec.phenomenonTime).getTime()
+    })],
+    audioCodec: 'pcm_s16le',
+    volume: 80,
+    squelch: -100
 });
 ```
 
-A driver demodulating in place instead carries the audio in the spectrum observations themselves. The
-layer then reports it as its ***audio*** property and no `audioDataSource` is needed. Such audio is
-measured: the view computes the RMS level of every frame and shows it on a level meter. The receivers
-squelch in hardware, so the view only gates the playback itself once ***squelch*** is raised past -95
-dBFS. Left at its default of -100 it measures without gating, and nothing the receiver passed is cut.
+### Decoding
+
+Demodulated audio is uncompressed, so it is decoded by **PcmDecoder**, which sits beside `FfmpegAudio`
+and `WebCodecApi` and answers to the same contract. It reads signed 16 bits PCM, mono or interleaved
+stereo, de-interleaving the channels into the AudioBuffer. The payload is accepted as a typed array, an
+ArrayBuffer, an array of bytes or a base64 string, and `pcm_s16be` selects the big endian flavour.
+An already linear `Float32Array` passes through untouched.
+
+The decoder is chosen from the codec: any of `pcm_s16le`, `pcm_s16be`, `pcm_s16`, `s16le`, `s16be`,
+`pcm` or `raw` picks it, anything else goes to the existing decoders. Give the channel count through
+***getChannels*** — an interleaved frame cannot be split without it, and a stereo frame read as mono
+plays at half speed.
+
+### Level meter and squelch
+
+The meter is **AudioLevelCanvasVisualizer**, an `AudioVisualizer` like the waveform and spectrogram
+ones, so it can be used with any AudioView:
+
+```javascript
+new AudioView({
+    container: 'audio',
+    codec: 'pcm_s16le',
+    layers: [audioLayer],
+    visualizers: [new AudioLevelCanvasVisualizer({container: 'meter', squelch: -100})]
+});
+```
+
+It measures the **decoded buffer** rather than an analyser node. An analyser sits after the gain in the
+AudioView graph, so a meter reading one would fall with the volume and collapse to silence the moment
+anything muted it — useless for driving a squelch, which has to know how loud the signal is regardless
+of how loud it is being played.
+
+The receivers squelch in hardware, so the control view only gates the playback itself once ***squelch***
+is raised past -95 dBFS. Left at its default of -100 it measures without gating, and nothing the
+receiver passed is cut. Gating is applied to the gain rather than by dropping frames, which keeps the
+meter fed and lets the gate reopen as soon as the audio returns.
+
+## Receiver profiles
+
+None of the views knows anything about a particular radio. Everything one receiver does
+differently from another — the shape of its commands, the controls it offers, how tuning, gain,
+demodulation and recording reach it — lives in a **ReceiverProfile**, picked with
+***receiverType***:
+
+| id | Receiver |
+| --- | --- |
+| `rtlsdr` | an RTL-SDR style receiver, the default: one flat parameter set resent on every command |
+| `htl` | an [HTL radio](#htl-radio): one nested command choice at a time, with its own control panel |
+
+Supporting a new radio means writing a profile, not touching a view. Override only the verbs it
+answers to; a `supportsX()` returning false tells the control view to leave that generic control
+out. Register it under an id and point ***receiverType*** at it:
+
+```javascript
+import ReceiverProfile from 'osh-js/core/ui/view/sdr/profile/ReceiverProfile.js';
+import {registerReceiverProfile} from 'osh-js/core/ui/view/sdr/profile/ReceiverProfileRegistry.js';
+
+class MyRadioProfile extends ReceiverProfile {
+    get id() { return 'myradio'; }
+
+    // the verbs the generic controls call
+    tune(frequencyMhz) { this.send({tuneHz: frequencyMhz * 1e6}, `Tune to ${frequencyMhz} MHz`); }
+    supportsRecording() { return true; }
+    setRecording(enabled) { this.send({record: enabled}, 'Record'); }
+
+    // controls of its own, built into the receiver bar
+    buildControls(container) {
+        this.context.ui.createButton('Calibrate', '', container, () => this.send({calibrate: {}}, 'Calibrate'));
+    }
+}
+
+registerReceiverProfile('myradio', (props) => new MyRadioProfile(props));
+
+new SdrView({container: 'sdr-container', layers: [spectrumLayer], receiverType: 'myradio', ...});
+```
+
+A profile can also claim a status badge (***getStatusBadges***), hang a panel of its own below
+the control bars (***buildPanel***), fold records into state it keeps (***onData***), and point
+its demodulator somewhere sensible before the audio starts (***prepareForListening***). An
+unrecognised ***receiverType*** falls back to the generic profile and logs which ids are known,
+so a misspelling costs the receiver controls rather than the display.
 
 ## HTL radio
 

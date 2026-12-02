@@ -10,6 +10,16 @@
     overflow: hidden;
 }
 
+/* Each view stacked inside the card is an osh-view, and every osh-view is height:100%. Stacked
+   they would each fill the card, so a section takes the height of its content instead. */
+.sdr-section {
+    width: 100%;
+}
+
+.sdr-section > .osh-view {
+    height: auto;
+}
+
 .sdr-header,
 .sdr-controls-bar {
     display: flex;
@@ -382,24 +392,15 @@
     padding: 4px 8px;
 }
 
-.sdr-audio-meter-track {
+/* the level meter is an AudioVisualizer: it draws its own canvas into this box */
+.sdr-audio-meter-canvas {
     flex-grow: 1;
-    max-width: 250px;
-    height: 10px;
-    border-radius: 3px;
-    background: #1e293b;
-    overflow: hidden;
+    max-width: 320px;
+    height: 14px;
 }
 
-.sdr-audio-meter-bar {
-    height: 100%;
-    width: 0;
-    background: #f59e0b;
-    transition: width 0.1s linear;
-}
-
-.sdr-audio-meter-bar.sdr-audio-meter-open {
-    background: #22c55e;
+.sdr-level-canvas {
+    display: block;
 }
 
 /* ---- canvases */

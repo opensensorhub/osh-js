@@ -159,19 +159,15 @@ const AUTO_FIELDS = {
     gain: ['tunerGain', 'tuner_gain', 'gain'],
     autoGain: ['autoGain', 'auto_gain'],
     audioMode: ['audioMode', 'audio_mode', 'demodMode'],
-    recordingAudio: ['AudioRecordingActive', 'audioRecordingActive', 'recordAudio', 'isRecordingAudio'],
-    audio: ['audioData', 'pcmAudio', 'audio_data', 'Audio Data', 'pcm_data', 'audio'],
-    audioSampleRate: ['audioSampleRate', 'sampleRate', 'sample_rate', 'Sample Rate'],
-    audioChannels: ['channels', 'channelCount', 'numChannels'],
-    scoutId: ['scoutId', 'scout_id']
+    recordingAudio: ['AudioRecordingActive', 'audioRecordingActive', 'recordAudio', 'isRecordingAudio']
 };
 
 // the frequency properties expressed in Hz, normalized from MHz when the driver reports them so
 const FREQUENCY_PROPERTIES = ['centerFrequency', 'startFrequency', 'stopFrequency'];
 
 // the properties refreshed by every record, even to undefined, so that a record only carrying the
-// receiver settings is neither drawn as a new spectrum frame nor played back as audio again
-const VOLATILE_PROPERTIES = ['amplitude', 'audio'];
+// receiver settings is not drawn as a new spectrum frame. The rest are sticky
+const VOLATILE_PROPERTIES = ['amplitude'];
 
 function firstDefined(flatRecord, names) {
     for (let name of names) {
@@ -197,6 +193,10 @@ function toHz(value) {
  * frequency plan (center frequency / sample rate, or start / stop frequency) they have to be
  * drawn against. It also forwards the receiver settings (operating mode, gain, demodulation,
  * audio recording) when the datastream reports them.
+ *
+ * It carries no audio. Demodulated audio goes through an AudioDataLayer into an AudioView, the
+ * two streams being different things: a spectrum frame is a picture, an audio frame is a span of
+ * time that has to be queued against a clock.
  * @extends Layer
  */
 class SdrLayer extends Layer {
@@ -220,11 +220,6 @@ class SdrLayer extends Layer {
      * @param {Function} properties.getAutoGain - returns the auto gain flag of the record
      * @param {Function} properties.getAudioMode - returns the demodulation mode of the record
      * @param {Function} properties.getRecordingAudio - returns the audio recording flag of the record
-     * @param {Function} properties.getAudio - returns the demodulated audio samples of the record, as
-     * signed 16 bits little endian PCM
-     * @param {Function} properties.getAudioSampleRate - returns the audio sample rate (Hz) of the record
-     * @param {Function} properties.getAudioChannels - returns the audio channel count of the record
-     * @param {Function} properties.getScoutId - returns the id of the scout the audio comes from
      */
     constructor(properties) {
         super(properties);
@@ -247,11 +242,7 @@ class SdrLayer extends Layer {
             gain: undefined,
             autoGain: undefined,
             audioMode: undefined,
-            recordingAudio: undefined,
-            audio: undefined,
-            audioSampleRate: undefined,
-            audioChannels: undefined,
-            scoutId: undefined
+            recordingAudio: undefined
         };
 
         if (isDefined(properties.centerFrequency)) {
@@ -282,11 +273,7 @@ class SdrLayer extends Layer {
             gain: 'getGain',
             autoGain: 'getAutoGain',
             audioMode: 'getAudioMode',
-            recordingAudio: 'getRecordingAudio',
-            audio: 'getAudio',
-            audioSampleRate: 'getAudioSampleRate',
-            audioChannels: 'getAudioChannels',
-            scoutId: 'getScoutId'
+            recordingAudio: 'getRecordingAudio'
         };
 
         for (let property in getters) {
@@ -310,8 +297,8 @@ class SdrLayer extends Layer {
                     if (!isDefined(value)) {
                         value = firstDefined(flatRecord, AUTO_FIELDS[property]);
                     }
-                    // the frequency plan and the settings are sticky, the spectrum and the audio
-                    // are not. @see VOLATILE_PROPERTIES
+                    // the frequency plan and the settings are sticky, the spectrum is not.
+                    // @see VOLATILE_PROPERTIES
                     if (isDefined(value) || VOLATILE_PROPERTIES.includes(property)) {
                         this.updateProperty(property, this.castValue(property, value, true));
                     }
@@ -337,15 +324,6 @@ class SdrLayer extends Layer {
             const array = toNumericArray(value, property === 'amplitude' ? -100 : 0);
             // a new array instance per record so that each buffered record keeps its own bins
             return (array !== null && array.length > 0) ? Float32Array.from(array) : undefined;
-        }
-        if (property === 'audio') {
-            // the PCM payload is handed over untouched: it is decoded by the view, which is the
-            // only place knowing the sample rate and the channel count it goes with
-            return value;
-        }
-        if (property === 'audioSampleRate' || property === 'audioChannels' || property === 'scoutId') {
-            const number = Number(value);
-            return (isNaN(number) || number < 0) ? undefined : number;
         }
         if (FREQUENCY_PROPERTIES.includes(property) || property === 'sampleRate') {
             const number = Number(value);

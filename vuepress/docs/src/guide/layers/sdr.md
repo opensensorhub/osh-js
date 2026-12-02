@@ -31,10 +31,6 @@ paged `items` array, and any nested output object) and looks the field up by nam
 | `autoGain` | `autoGain`, `auto_gain` |
 | `audioMode` | `audioMode`, `audio_mode`, `demodMode` |
 | `recordingAudio` | `AudioRecordingActive`, `audioRecordingActive`, `recordAudio`, `isRecordingAudio` |
-| `audio` | `audioData`, `pcmAudio`, `audio_data`, `Audio Data`, `pcm_data`, `audio` |
-| `audioSampleRate` | `audioSampleRate`, `sampleRate`, `sample_rate`, `Sample Rate` |
-| `audioChannels` | `channels`, `channelCount`, `numChannels` |
-| `scoutId` | `scoutId`, `scout_id` |
 
 The ***roles*** property overrides that lookup without having to write a getter, which is what you want
 when the record holds several arrays or several frequency fields:
@@ -57,20 +53,26 @@ MHz and is converted to Hz, which is how most SDR drivers report it. A value ret
 The amplitude bins are accepted as a plain array, a typed array, an array of objects
 (`[{amplitude: -45.2}]`), a delimited string or a wrapper object (`{values: [...]}`).
 
-The ***amplitude*** and the ***audio*** are refreshed by every record, even to nothing, so a record
-only carrying the receiver settings is neither drawn as a new spectrum frame nor played back as audio
-again. The frequency plan and the settings are sticky instead.
+The ***amplitude*** is refreshed by every record, even to nothing, so a record only carrying the
+receiver settings is not drawn as a new spectrum frame. The frequency plan and the settings are sticky
+instead.
 
 ## Demodulated audio
 
-A driver demodulating in place puts the audio in the observation rather than on a stream of its own.
-The ***audio*** payload is handed over to the view untouched, since the view is the only place knowing
-the sample rate and the channel count it goes with. It is accepted as a typed array, an ArrayBuffer, an
-array of bytes or a base64 string, and is read as signed 16 bits little endian PCM.
+The SdrLayer carries none. Audio travels through an [AudioDataLayer](../views/sdr.html#audio) into an
+AudioView, which decodes it and queues it against a clock; a spectrum frame is only ever a picture, and
+the two do not belong on the same layer. A driver that puts PCM in its spectrum observations is read by
+pointing an AudioDataLayer at the same datasource:
 
-Note that the ***audioSampleRate*** of such a record is the audio rate, not the span. A record carrying
-only audio therefore never reaches the frequency plan: the view stops at the audio when the record holds
-no amplitude bins.
+```javascript
+new AudioDataLayer({
+    dataSourceId: spectrumDataSource.id,
+    getFrameData:  (rec) => rec.result.audioData,
+    getSampleRate: (rec) => rec.result.sampleRate,
+    getChannels:   (rec) => rec.result.channels,
+    getTimestamp:  (rec) => new Date(rec.phenomenonTime).getTime()
+});
+```
 
 ## Swept bands
 
