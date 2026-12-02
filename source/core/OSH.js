@@ -31,6 +31,8 @@ export { default as  EllipseLayer } from './ui/layer/EllipseLayer.js';
 export { default as  ImageDrapingLayer } from './ui/layer/ImageDrapingLayer.js';
 export { default as  PointMarkerLayer } from './ui/layer/PointMarkerLayer.js';
 export { default as  PolylineLayer } from './ui/layer/PolylineLayer.js';
+export { default as  PolygonLayer } from './ui/layer/PolygonLayer.js';
+export { default as  HeatMapLayer } from './ui/layer/HeatMapLayer.js';
 export { default as  ChartJsView } from './ui/view/chart/ChartJsView.js';
 export { default as  CesiumView } from './ui/view/map/CesiumView.js';
 export { default as  MapboxView } from './ui/view/map/MapboxView.js';

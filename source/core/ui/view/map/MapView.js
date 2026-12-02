@@ -45,6 +45,9 @@ class MapView extends View {
 
         // map Layer id to array of corresponding lobs
         this.layerIdToLob= {};
+
+        // map Layer id to array of corresponding heatmaps
+        this.layerIdToHeatmap= {};
     }
 
     async setData(dataSourceId, data) {
@@ -70,7 +73,9 @@ class MapView extends View {
                 this.updateFrustum(d);
             } else if(data.type === 'lob') {
 				this.updateLob(d);
-			}
+			} else if(data.type === 'heatmap') {
+                this.updateHeatmap(d);
+            }
         }
     }
 
@@ -131,6 +136,25 @@ class MapView extends View {
 
     async addFrustumToLayer(props, frustum) {
         this.layerIdToFrustum[props.frustumId] = frustum;
+    }
+
+    async addHeatmapToLayer(props, heatmapObject) {
+        this.layerIdToHeatmap[props.heatMapId] = heatmapObject;
+    }
+
+    getHeatmap(props) {
+        if(!(props.heatMapId in this.layerIdToHeatmap)) {
+            return null;
+        }
+        return this.layerIdToHeatmap[props.heatMapId];
+    }
+
+    getHeatmaps() {
+        const array = [];
+        for(let id in this.layerIdToHeatmap) {
+            array.push(this.layerIdToHeatmap[id]);
+        }
+        return array;
     }
 
     getPolygons() {
@@ -311,6 +335,8 @@ class MapView extends View {
 
         this.removeFrustums(layer);
 
+        this.removeHeatmaps(layer);
+
         super.removeAllFromLayer(layer);
 
     }
@@ -430,6 +456,21 @@ class MapView extends View {
             delete this.layerIdToFrustum[id];
         }
     }
+    /**
+     * Remove the heatmaps corresponding to a HeatMapLayer
+     * @param {HeatMapLayer} layer - the layer to remove the heatmaps from
+     */
+    removeHeatmaps(layer) {
+        const ids = layer.getIds() || [];
+        for(let id of ids) {
+            const heatmap = this.layerIdToHeatmap[id];
+            if (isDefined(heatmap)) {
+                this.removeHeatmapFromLayer(heatmap);
+            }
+            delete this.layerIdToHeatmap[id];
+        }
+    }
+
     /**
      * Abstract method to remove a marker from its corresponding layer.
      * This is library dependant.
@@ -560,6 +601,11 @@ class MapView extends View {
 		return this.layerIdToLob[props.lobId];
 	}
 
+    /**
+     * @param {Object} heatmap - The Map heatmap object
+     */
+    removeHeatmapFromLayer(heatmap) {}
+
     async updateMarker() {}
     async updatePolyline() {}
     async updatePolygon() {}
@@ -567,6 +613,7 @@ class MapView extends View {
     async updateCoPlanarPolygon() {}
     async updateDrapedImage() {}
 	async updateLob() {}
+    async updateHeatmap() {}
 
 }
 

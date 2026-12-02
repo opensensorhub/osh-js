@@ -61,7 +61,7 @@ class LeafletView extends MapView {
      */
     constructor(properties) {
         super({
-            supportedLayers: ['marker', 'draping', 'polyline', 'polygon', 'lob'],
+            supportedLayers: ['marker', 'draping', 'polyline', 'polygon', 'lob', 'heatmap'],
             ...properties,
         });
 
@@ -677,6 +677,61 @@ class LeafletView extends MapView {
         this.updatePolyline(props);
     }
 
+    /**
+     * Add a heatmap canvas overlay to the map.
+     * @param {HeatMapLayer.properties} properties - the layer properties
+     * @return {Object} the heatmap overlay object
+     */
+    addHeatmap(properties) {
+        const heatmapOverlay = new LeafletHeatmapOverlay({
+            radius: properties.radius,
+            blur: properties.blur,
+            maxIntensity: properties.maxIntensity,
+            opacity: properties.opacity,
+            gradient: properties.gradient
+        });
+        heatmapOverlay.addTo(this.map);
+        return heatmapOverlay;
+    }
+
+    /**
+     * Updates the heatmap associated to the layer.
+     * @param {HeatMapLayer.props} props - The layer properties allowing the update of the heatmap
+     */
+    async updateHeatmap(props) {
+        let heatmap = this.getHeatmap(props);
+        if (!isDefined(heatmap)) {
+            heatmap = this.addHeatmap(props);
+            this.addHeatmapToLayer(props, heatmap);
+        }
+
+        // Update configuration if changed
+        heatmap.setOptions({
+            radius: props.radius,
+            blur: props.blur,
+            maxIntensity: props.maxIntensity,
+            opacity: props.opacity,
+            gradient: props.gradient
+        });
+
+        // Set the accumulated data points
+        const locations = props.locations || [];
+        const points = locations.map(loc => ({
+            lat: loc.y,
+            lng: loc.x,
+            intensity: loc.intensity !== undefined ? loc.intensity : 1.0
+        }));
+        heatmap.setData(points);
+    }
+
+    /**
+     * Remove a heatmap overlay from the map.
+     * @param {Object} heatmap - The heatmap overlay object
+     */
+    removeHeatmapFromLayer(heatmap) {
+        this.map.removeLayer(heatmap);
+    }
+
     attachTo(parentElement) {
         super.attachTo(parentElement);
         // Fix leaflet bug when resizing the div parent container
@@ -759,5 +814,148 @@ L.Map = L.Map.extend({
 
 
 /***  end of hack ***/
+
+/**
+ * Lightweight Canvas-based heatmap overlay for Leaflet.
+ * No external dependency required - renders using radial gradients on a Canvas.
+ */
+const LeafletHeatmapOverlay = L.Layer.extend({
+    initialize: function (options) {
+        this._data = [];
+        this._options = {
+            radius: options.radius || 25,
+            blur: options.blur || 15,
+            maxIntensity: options.maxIntensity || 1.0,
+            opacity: options.opacity || 0.6,
+            gradient: options.gradient || {0.4: 'blue', 0.6: 'cyan', 0.7: 'lime', 0.8: 'yellow', 1.0: 'red'}
+        };
+        this._gradientCanvas = null;
+    },
+
+    onAdd: function (map) {
+        this._map = map;
+
+        if (!this._canvas) {
+            this._canvas = L.DomUtil.create('canvas', 'leaflet-heatmap-layer');
+        }
+
+        const size = map.getSize();
+        this._canvas.width = size.x;
+        this._canvas.height = size.y;
+        this._canvas.style.opacity = this._options.opacity;
+        this._canvas.style.position = 'absolute';
+
+        map.getPanes().overlayPane.appendChild(this._canvas);
+
+        map.on('moveend', this._redraw, this);
+        map.on('resize', this._resize, this);
+        this._redraw();
+    },
+
+    onRemove: function (map) {
+        map.getPanes().overlayPane.removeChild(this._canvas);
+        map.off('moveend', this._redraw, this);
+        map.off('resize', this._resize, this);
+    },
+
+    setData: function (data) {
+        this._data = data;
+        this._redraw();
+    },
+
+    setOptions: function (options) {
+        let changed = false;
+        for (const key in options) {
+            if (options[key] !== undefined && options[key] !== this._options[key]) {
+                this._options[key] = options[key];
+                changed = true;
+            }
+        }
+        if (changed) {
+            this._gradientCanvas = null; // force gradient rebuild
+        }
+    },
+
+    _resize: function () {
+        const size = this._map.getSize();
+        this._canvas.width = size.x;
+        this._canvas.height = size.y;
+        this._redraw();
+    },
+
+    _redraw: function () {
+        if (!this._map || !this._canvas) return;
+
+        const topLeft = this._map.containerPointToLayerPoint([0, 0]);
+        L.DomUtil.setPosition(this._canvas, topLeft);
+
+        const ctx = this._canvas.getContext('2d');
+        const size = this._map.getSize();
+        ctx.clearRect(0, 0, size.x, size.y);
+
+        if (!this._data || this._data.length === 0) return;
+
+        const r = this._options.radius + this._options.blur;
+
+        // Draw intensity circles
+        for (let i = 0; i < this._data.length; i++) {
+            const point = this._data[i];
+            const pixel = this._map.latLngToContainerPoint(L.latLng(point.lat, point.lng));
+
+            ctx.beginPath();
+            const gradient = ctx.createRadialGradient(pixel.x, pixel.y, this._options.radius, pixel.x, pixel.y, r);
+            const alpha = Math.min(point.intensity / this._options.maxIntensity, 1.0);
+            gradient.addColorStop(0, 'rgba(0,0,0,' + alpha + ')');
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = gradient;
+            ctx.arc(pixel.x, pixel.y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Colorize the grayscale intensity map
+        this._colorize(ctx, size);
+    },
+
+    _colorize: function (ctx, size) {
+        const colored = ctx.getImageData(0, 0, size.x, size.y);
+        const pixels = colored.data;
+        const gradientColors = this._getGradientColors();
+
+        for (let i = 0; i < pixels.length; i += 4) {
+            const alpha = pixels[i + 3];
+            if (alpha > 0) {
+                const offset = alpha * 4;
+                pixels[i] = gradientColors[offset];
+                pixels[i + 1] = gradientColors[offset + 1];
+                pixels[i + 2] = gradientColors[offset + 2];
+                pixels[i + 3] = gradientColors[offset + 3];
+            }
+        }
+
+        ctx.putImageData(colored, 0, 0);
+    },
+
+    _getGradientColors: function () {
+        if (this._gradientCanvas) return this._gradientColors;
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 1;
+        canvas.height = 256;
+
+        const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+        const stops = this._options.gradient;
+        for (const stop in stops) {
+            gradient.addColorStop(+stop, stops[stop]);
+        }
+
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 1, 256);
+
+        this._gradientColors = ctx.getImageData(0, 0, 1, 256).data;
+        this._gradientCanvas = canvas;
+        return this._gradientColors;
+    }
+});
 
 export default  LeafletView;
