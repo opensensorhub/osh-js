@@ -47,10 +47,10 @@ jobs:
 
       - name: Publish snapshot to npm
         if: github.event_name == 'push'
-        working-directory: build/osh-js
+        working-directory: dist
         run: npm publish --tag snapshot --provenance --access public
 
-      - name: Publish to npm
+      - name: Publish package to npm
         if: github.event_name == 'release'
-        working-directory: build/osh-js
-        run: npm publish --provenance
+        working-directory: dist
+        run: npm publish --provenance --access public
