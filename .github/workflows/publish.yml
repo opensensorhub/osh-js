@@ -39,8 +39,8 @@ jobs:
         run: |
           BASE_VERSION=$(node -p "require('./package.json').version")
           COMMIT_SHA=$(git rev-parse --short HEAD)
-          TIMESTAMP=$(date +%s)
-          SNAPSHOT_VERSION="${BASE_VERSION}-dev.${TIMESTAMP}.${COMMIT_SHA}"
+           DATE=$(date +%Y%m%d)
+          SNAPSHOT_VERSION="${BASE_VERSION}-dev.${DATE}.${COMMIT_SHA}"
           
           echo "Setting version to $SNAPSHOT_VERSION"
           npm version "$SNAPSHOT_VERSION" --no-git-tag-version
