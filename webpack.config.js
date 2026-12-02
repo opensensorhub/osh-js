@@ -4,7 +4,7 @@ let CopyWebpackPlugin = require('copy-webpack-plugin');
 const {CleanWebpackPlugin} = require('clean-webpack-plugin');
 var path = require('path');
 
-const DIR_OUTPUT = path.resolve(__dirname, 'dist');
+const DIR_OUTPUT = path.resolve(__dirname, 'issues/umd/lib');
 
 module.exports = {
     // Tell Webpack which file kicks off our app.

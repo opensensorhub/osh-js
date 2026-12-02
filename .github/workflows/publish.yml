@@ -22,7 +22,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           registry-url: https://registry.npmjs.org
 
       - name: Enable Corepack
@@ -32,14 +32,15 @@ jobs:
         run: npm ci
 
       - name: Build package
-        run: npm run build
+        run: npm run build-package
 
       - name: Generate snapshot version
         if: github.event_name == 'push'
+        working-directory: build/osh-js
         run: |
           BASE_VERSION=$(node -p "require('./package.json').version")
           COMMIT_SHA=$(git rev-parse --short HEAD)
-           DATE=$(date +%Y%m%d)
+          DATE=$(date +%Y%m%d)
           SNAPSHOT_VERSION="${BASE_VERSION}-dev.${DATE}.${COMMIT_SHA}"
           
           echo "Setting version to $SNAPSHOT_VERSION"
@@ -47,10 +48,10 @@ jobs:
 
       - name: Publish snapshot to npm
         if: github.event_name == 'push'
-        working-directory: dist
+        working-directory: build/osh-js
         run: npm publish --tag snapshot --provenance --access public
 
       - name: Publish package to npm
         if: github.event_name == 'release'
-        working-directory: dist
+        working-directory: build/osh-js
         run: npm publish --provenance --access public

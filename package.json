@@ -36,7 +36,7 @@
     "transpile-package": "tsc --project config/tsconfig-build.json && shx cp -rf source/vue build/osh-js/vue && shx cp -fr source/core/resources build/osh-js/core/resources && shx cp -fr source/ext/resources build/osh-js/ext/resources",
     "copy-sources-package": "shx cp -rf source/ build/osh-js/source",
     "prepare-package": "shx mkdir -p build/osh-js",
-    "build-package": "npm clean-package && npm prepare-package && npm copy-sources-package && npm transpile-package && node config/prepare-package",
+    "build-package": "npm run clean-package && npm run prepare-package && npm run copy-sources-package && npm run transpile-package && node config/prepare-package",
     "transpile-lib": "tsc --project config/tsconfig-lib.json && shx cp -rf source/vue dist/vue && shx cp -fr source/core/resources dist/core/resources && shx cp -fr source/ext/resources dist/ext/resources",
     "copy-sources-lib": "shx cp -rf source/ dist",
     "prepare-lib": "rm -fr dist && shx mkdir -p dist",
