@@ -1,7 +1,7 @@
 export const VERSION = '2.2.0';
 export { default as  HttpConnector } from './connector/HttpConnector.js';
 export { default as  DataConnector } from './connector/DataConnector.js';
-export { default as  Status } from './connector/Status.js';
+export { Status } from './connector/Status.js';
 export { default as  TopicConnector } from './connector/TopicConnector.js';
 export { default as  WebSocketConnector } from './connector/WebSocketConnector.js';
 export { default as  MqttConnector } from './connector/MqttConnector.js';
@@ -11,7 +11,7 @@ export { default as  SosGetResult } from './datasource/sos/SosGetResult.datasour
 // export { default as  SweApi } from './datasource/sweapi/SweApi.datasource.js';
 export { default as ConSysApi } from './datasource/consysapi/ConSysApi.datasource.js';
 export { default as  SosGetFois } from './datasource/sos/SosGetFois.datasource.js';
-export { default as  TimeSeriesDataSource } from './datasource/TimeSeries.dataSource.js';
+export { default as  TimeSeriesDataSource } from './datasource/TimeSeries.datasource.js';
 export { default as  TimeSeriesRealTimeDataSource } from './datasource/TimeSeries.realtime.datasource.js';
 export { default as  TimeSeriesReplayDataSource } from './datasource/TimeSeries.replay.datasource.js';
 export { default as  DataSenderController } from './datapush/DataSenderController.js';

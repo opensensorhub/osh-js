@@ -5,6 +5,20 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      publish_type:
+        description: 'Publish type'
+        required: true
+        type: choice
+        options:
+          - snapshot
+          - release
+        default: snapshot
+      dry_run:
+        description: 'Dry run (test build without publishing)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,7 +36,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           registry-url: https://registry.npmjs.org
 
       - name: Enable Corepack
@@ -32,10 +46,11 @@ jobs:
         run: npm ci
 
       - name: Build package
-        run: npm run build
+        run: npm run build-package
 
       - name: Generate snapshot version
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_type == 'snapshot')
+        working-directory: build/osh-js
         run: |
           BASE_VERSION=$(node -p "require('./package.json').version")
           COMMIT_SHA=$(git rev-parse --short HEAD)
@@ -46,11 +61,24 @@ jobs:
           npm version "$SNAPSHOT_VERSION" --no-git-tag-version
 
       - name: Publish snapshot to npm
-        if: github.event_name == 'push'
+        if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_type == 'snapshot')) && !inputs.dry_run
         working-directory: build/osh-js
         run: npm publish --tag snapshot --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Publish to npm
-        if: github.event_name == 'release'
+      - name: Publish release to npm
+        if: (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_type == 'release')) && !inputs.dry_run
         working-directory: build/osh-js
-        run: npm publish --provenance
+        run: npm publish --tag latest --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Dry run summary
+        if: inputs.dry_run
+        working-directory: build/osh-js
+        run: |
+          echo "Dry run build succeeded, skipping publish."
+          echo "Package version: $(node -p "require('./package.json').version")"
+          echo "Package name: $(node -p "require('./package.json').name")"
+          ls -la
