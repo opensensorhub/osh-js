@@ -64,15 +64,11 @@ jobs:
         if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_type == 'snapshot')) && !inputs.dry_run
         working-directory: build/osh-js
         run: npm publish --tag snapshot --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish release to npm
         if: (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_type == 'release')) && !inputs.dry_run
         working-directory: build/osh-js
         run: npm publish --tag latest --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Dry run summary
         if: inputs.dry_run
