@@ -9,7 +9,12 @@ import {Mode} from 'osh-js/core/datasource/Mode';
 const START_TIME = '2012-06-29T14:32:34.099333251Z';
 const END_TIME = '2012-06-29T14:36:54.033333251Z';
 
-const REPLAY_SPEED = 5.0;
+
+const MIN_TIME = '2012-06-29T14:32:34.099333251Z';
+const MAX_TIME = '2055-06-29T14:36:54.033333251Z';
+const tls = true;
+
+const dsReplaySpeed = 2.6;
 
 const commonDatasourceOpts = {
     endpointUrl:  'api.georobotix.io/ogc/t18/api',
@@ -19,45 +24,57 @@ const commonDatasourceOpts = {
         prefix: '/api',
         endpointUrl: 'api.georobotix.io:443/ogc/t18'
     },
-    tls: true,
+    tls: tls,
     startTime: START_TIME,
     endTime: END_TIME,
-    mode: Mode.REPLAY,
-    replaySpeed: REPLAY_SPEED,
-}
+    minTime: MIN_TIME,
+    maxTime: MAX_TIME,
+    mode: Mode.REAL_TIME,
+    replaySpeed: dsReplaySpeed,
+    prefetchBatchDuration: 10000,
+    prefetchBatchSize: 250
+};
 
-const videoDataSource = new ConSysApi("drone-Video", {
+const droneVideoDataSource = new ConSysApi('MISB Drone - Video', {
     ...commonDatasourceOpts,
     resource: '/datastreams/h225hesual08g/observations',
     responseFormat: 'application/swe+binary',
 });
 
-const platformLocationDataSource = new ConSysApi('misb-GPS', {
+/*Not working, waiting for the correct sign to pass instead of swe+binary into MQTT protocol
+*/
+
+const droneLocationDataSource = new ConSysApi('MISB UAS - Platform Location', {
     ...commonDatasourceOpts,
     resource: '/datastreams/o7pce3e60s0ie/observations',
     responseFormat: 'application/swe+json',
 });
 
-const platformOrientationDataSource = new ConSysApi('misb-Attitude', {
+const droneOrientationDataSource = new ConSysApi('MISB UAS - Platform Attitude', {
     ...commonDatasourceOpts,
     resource: '/datastreams/mlme3gtdfepvc/observations',
     responseFormat: 'application/swe+json',
 });
 
 const dataSynchronizer = new DataSynchronizer({
-  replaySpeed: REPLAY_SPEED,
-  timerResolution: 5,
-  startTime: START_TIME,
-  endTime: END_TIME,
-  dataSources: [videoDataSource, platformLocationDataSource, platformOrientationDataSource]
-})
+    replaySpeed: dsReplaySpeed,
+    masterTimeRefreshRate: 250,
+    startTime: START_TIME,
+    endTime: END_TIME,
+    mode: Mode.REAL_TIME,
+    dataSources: [
+        droneLocationDataSource,
+        droneVideoDataSource,
+        droneOrientationDataSource,
+    ]
+});
 
 // connects each DataSource
 dataSynchronizer.connect();
 
-videoDataSource.subscribe((message) => displayVideo(message.values), [EventType.DATA])
-platformLocationDataSource.subscribe((message) => displayLocation(message.values), [EventType.DATA])
-platformOrientationDataSource.subscribe((message) => displayOrientation(message.values), [EventType.DATA])
+droneVideoDataSource.subscribe((message) => displayVideo(message.values), [EventType.DATA])
+droneLocationDataSource.subscribe((message) => displayLocation(message.values), [EventType.DATA])
+droneOrientationDataSource.subscribe((message) => displayOrientation(message.values), [EventType.DATA])
 dataSynchronizer.subscribe((message) => displayError(message.timestamp), [EventType.TIME])
 
 // start streaming
