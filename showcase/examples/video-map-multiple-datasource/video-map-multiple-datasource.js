@@ -80,6 +80,7 @@ function createView(videoDivId, mapDivId) {
             }
         },
         icon: "./images/drone.png",
+        iconSize: [128,128]
     });
 
     // #endregion snippet_multiple_layer_datasources
