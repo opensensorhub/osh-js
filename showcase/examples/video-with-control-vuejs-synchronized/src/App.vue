@@ -36,7 +36,7 @@ export default {
     }
   },
   mounted() {
-    const REPLAY_SPEED = 2.6;
+    const REPLAY_SPEED = 1.0;
     // setup video
     // create data source for UAV camera
     const opts = {
@@ -48,7 +48,7 @@ export default {
       mode: Mode.REPLAY,
       replaySpeed: REPLAY_SPEED,
       responseFormat: 'application/swe+binary',
-      prefetchBatchSize: 250
+      prefetchBatchSize: 1500
     };
 
     const dataSource0 = new ConSysApi("dahua-Video", {
