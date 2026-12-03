@@ -58,21 +58,7 @@ class MjpegView extends CanvasView {
             supportedLayers: ['videoData'],
             codec: 'mjpeg',
             ...properties,
-            showTime: false
         });
-        
-        // create timestamp slot
-        this.timestamp = null;
-        if (isDefined(properties.showTime) && properties.showTime) {
-            this.timestamp = document.createElement("div");
-            this.timestamp.setAttribute("class", "video-time");
-            if (isDefined(this.textDiv)) {
-                // même overlay que les stats, au-dessus d'elles, pour ne pas être recouvert
-                this.textDiv.insertBefore(this.timestamp, this.textDiv.firstChild);
-            } else {
-                document.getElementById(this.divId).appendChild(this.timestamp);
-            }
-        }
         
         // creates video tag element
         this.imgTag = document.createElement("img");
@@ -112,8 +98,8 @@ class MjpegView extends CanvasView {
         
         let oldBlobURL = this.imgTag.src;
         this.imgTag.src = url;
-        if (this.timestamp !== null) {
-            this.timestamp.innerHTML = new Date(props.timestamp).toISOString();
+        if (this.showTime) {
+            this.textFpsDiv.innerText = new Date(props.timestamp).toISOString();
         }
         window.URL.revokeObjectURL(oldBlobURL);
         
