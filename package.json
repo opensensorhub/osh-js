@@ -40,7 +40,8 @@
     "transpile-lib": "tsc --project config/tsconfig-lib.json && shx cp -rf source/vue dist/vue && shx cp -fr source/core/resources dist/core/resources && shx cp -fr source/ext/resources dist/ext/resources",
     "copy-sources-lib": "shx cp -rf source/ dist",
     "prepare-lib": "rm -fr dist && shx mkdir -p dist",
-    "build-lib": "npm run prepare-lib && npm run copy-sources-lib && npm run transpile-lib && node config/prepare-lib && tar -czvf osh-js.tar.gz dist/* && mv osh-js.tar.gz ./dist"
+    "build-lib": "npm run prepare-lib && npm run copy-sources-lib && npm run transpile-lib && node config/prepare-lib && tar -czvf osh-js.tar.gz dist/* && mv osh-js.tar.gz ./dist",
+    "security-audit":  "npm audit --audit-level=high"
   },
   "devDependencies": {
     "@babel/core": "^7.28.5",
