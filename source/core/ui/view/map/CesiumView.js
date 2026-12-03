@@ -492,7 +492,7 @@ class CesiumView extends MapView {
                 // rotation: rot,
                 // horizontalOrigin: HorizontalOrigin.LEFT,
                 // verticalOrigin: VerticalOrigin.TOP,
-                // pixelOffset: iconOffset,
+                 pixelOffset: iconOffset,
                 // pixelOffsetScaleByDistance: new NearFarScalar(1000, 1.0, 10e6, 0.0),
                 // eyeOffset: new Cartesian3(0, 0, -1 * properties.zIndex), // make sure icon always displays in front,
                 // show: properties.visible,
