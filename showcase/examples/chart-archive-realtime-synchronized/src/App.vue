@@ -6,6 +6,7 @@
         :dataSynchronizer="dataSynchronizer"
         @event='onControlEvent'
         :skipTimeStep="'60s'"
+        :parseTime='parseTime'
         :trackRealtime="false"
         v-if="dataSynchronizer"
     ></TimeController>
@@ -15,10 +16,9 @@
 import ChartJsView from 'osh-js/core/ui/view/chart/ChartJsView.js';
 import CurveLayer from 'osh-js/core/ui/layer/CurveLayer.js';
 import TimeController from 'osh-js/vue/components/TimeController.vue';
-
+import ConSysApi from "osh-js/core/datasource/consysapi/ConSysApi.datasource.js";
 import DataSynchronizer from 'osh-js/core/timesync/DataSynchronizer';
 import {Mode} from 'osh-js/core/datasource/Mode';
-import ConSysApi from "osh-js/core/datasource/consysapi/ConSysApi.datasource.js";
 
 export default {
   components: {
@@ -32,45 +32,44 @@ export default {
   },
   mounted() {
 
-    const tls = true;
+    let startTime = (new Date(Date.now() - 60 * 1000 ).toISOString());
+    let endTime = (new Date().toISOString());
 
-    const dsReplaySpeed = 1.0;
-
-    const TEN_MINUTE_MS = 2 * 60 * 1000;
-    const minTime = new Date(Date.now() - TEN_MINUTE_MS).toISOString();
-
-    const commonDatasourceOpts = {
+    const opts = {
       endpointUrl:  'api.georobotix.io/ogc/t18/api',
       protocol: 'mqtt',
       mqttOpts: {
         prefix: '/api',
         endpointUrl: 'api.georobotix.io:443/ogc/t18'
       },
-      tls: tls,
-      startTime: minTime,
-      endTime: (new Date(Date.now()).toISOString()),
+      observedProperty: "http://sensorml.com/ont/swe/property/Weather",
+      startTime: startTime,
+      endTime: endTime,
+      minTime: startTime,
+      maxTime: endTime,
+      timeOut: 100,
       mode: Mode.REPLAY,
-      replaySpeed: dsReplaySpeed,
-      prefetchBatchDuration: 10000,
-      prefetchBatchSize: 250
+      tls: true,
+      resource: '/datastreams/0tsop3f16nvp8/observations',
+      responseFormat: 'application/om+json'
     };
 
-    const chartDataSource1 = new ConSysApi('Simulated Weather Sensor - weather', {
-      ...commonDatasourceOpts,
-      resource: '/datastreams/0tsop3f16nvp8/observations',
-      responseFormat: 'application/om+json',
+    let chartDataSource1 = new ConSysApi("Simulated Weather Sensor - weather", {
+      ...opts
     });
 
+    let chartDataSource2 = new ConSysApi("Simulated Weather Sensor - weather", {
+      ...opts
+    });
 
     this.view = new ChartJsView({
       container: 'container',
       layers: [
         new CurveLayer({
-          maxValues: 10,
           dataSourceId: chartDataSource1.id,
           getValues: (rec, timestamp) => {
             return {
-              x: rec.timestamp,
+              x: timestamp,
               y: rec.result.temperature
             }
           },
@@ -78,31 +77,41 @@ export default {
           backgroundColor: 'rgba(0,220,204,0.5)',
           fill:true,
           getCurveId:(rec, timestamp) => 2,
-          name: 'Temperature (°)'
+          name: 'Wind Speed 1 (m/s)',
+          maxValues: 25
+        }),
+        new CurveLayer({
+          dataSourceId: chartDataSource2.id,
+          getValues: (rec, timestamp) => {
+            return {
+              x: timestamp,
+              y: rec.result.temperature - 0.02
+
+            }
+          },
+          lineColor: 'rgba(59,210,29,0.5)',
+          backgroundColor: 'rgba(59,210,29,0.5)',
+          fill:true,
+          getCurveId:(rec, timestamp) => 1,
+          name: 'Wind Speed 2 (m/s)',
+          maxValues: 25
         })
       ],
       css: "chart-view",
       datasetOptions: {
         tension: 0.2 // for 'line'
-      },
-      refreshRate: 1000
+      }
     });
 
 // start streaming
     const dataSynchronizer = new DataSynchronizer({
-      replaySpeed: dsReplaySpeed,
-      dataSources: [chartDataSource1]
+      replaySpeed: 1.0,
+      dataSources: [chartDataSource1, chartDataSource2]
     })
 
     dataSynchronizer.connect();
     // connects each DataSource
     this.dataSynchronizer = dataSynchronizer;
-
-    let lastTime = Date.now();
-    setInterval(() => {
-      lastTime += 1000;
-      dataSynchronizer.setMaxTime(new Date(lastTime).toISOString());
-    }, 2000);
   },
   methods: {
     onControlEvent(eventName) {
@@ -112,6 +121,19 @@ export default {
         this.view.reset();
       }
     },
+    parseTime(timestamp) {
+      const date = new Date(timestamp);
+      const smallDate =  this.withLeadingZeros(date.getUTCFullYear()) + '-' + this.withLeadingZeros(date.getUTCMonth())
+          + '-' + this.withLeadingZeros(date.getUTCDay());
+
+      const smallTime =  this.withLeadingZeros(date.getUTCHours()) + ":" + this.withLeadingZeros(date.getUTCMinutes()) + ":"
+          + this.withLeadingZeros(date.getUTCSeconds());
+
+      return '<div class="box-time"><div><strong>' + smallTime + '</strong></div><div><i><small>(' + smallDate+ ')</small></i></div></div>';
+    },
+    withLeadingZeros(dt) {
+      return (dt < 10 ? '0' : '') + dt;
+    }
   }
 };
 </script>
