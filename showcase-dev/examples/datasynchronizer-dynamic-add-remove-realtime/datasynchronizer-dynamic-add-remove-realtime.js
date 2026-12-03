@@ -45,10 +45,22 @@ const ds0Elt = document.getElementById('ds0');
 const ds1Elt = document.getElementById('ds1');
 const ds2Elt = document.getElementById('ds2');
 
-dataSynchronizer.subscribe((message) => timeSyncElt.innerText = new Date(message.timestamp).toISOString(), [EventType.MASTER_TIME]);
-ds0.subscribe(async (message) => ds0Elt.innerText = new Date(message.values[0].data.timestamp).toISOString(), [EventType.DATA]);
-ds1.subscribe(async (message) => ds1Elt.innerText = new Date(message.values[0].data.timestamp).toISOString(), [EventType.DATA]);
-ds2.subscribe(async (message) => ds2Elt.innerText = new Date(message.values[0].data.timestamp).toISOString(), [EventType.DATA]);
+dataSynchronizer.subscribe((message) => {
+    timeSyncElt.innerText = new Date(message.timestamp).toISOString();
+    return timeSyncElt;
+}, [EventType.MASTER_TIME]);
+ds0.subscribe(async (message) => {
+    const ts = message.values?.[0]?.data?.timestamp;
+    if(ts) ds0Elt.innerText = new Date(ts).toISOString();
+}, [EventType.DATA]);
+ds1.subscribe(async (message) => {
+    const ts = message.values?.[0]?.data?.timestamp;
+    if(ts) ds1Elt.innerText = new Date(ts).toISOString();
+}, [EventType.DATA]);
+ds2.subscribe(async (message) => {
+    const ts = message.values?.[0]?.data?.timestamp;
+    if(ts) ds2Elt.innerText = new Date(ts).toISOString();
+}, [EventType.DATA]);
 
 
 // ACTIONS TimeSync
