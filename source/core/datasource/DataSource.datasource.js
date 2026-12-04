@@ -24,16 +24,6 @@ import MqttConnector from "../connector/MqttConnector";
  * The DataSource is the abstract class used to create different datasources.
  *
  */
-// global worker
-const maxPoolSize = 5;
-const workersPool = [];
-let currentInsertPoolIdx = 0;
-let dataSourceWorkers={};
-
-export function getDataSourceWorkers() {
-    return dataSourceWorkers;
-}
-
 class DataSource {
     constructor(name, properties) {
         this.id = properties.id || "DataSource-" + randomUUID();
@@ -124,16 +114,11 @@ class DataSource {
     }
 
     getWorker() {
-        if (!(this.id in dataSourceWorkers)) {
+        if (!isDefined(this.worker)) {
             // create new worker for this DS
-            if (!isDefined(workersPool[currentInsertPoolIdx])) {
-                workersPool[currentInsertPoolIdx] = this.createWorker();
-            }
-            dataSourceWorkers[this.id] = currentInsertPoolIdx;
-            currentInsertPoolIdx = (currentInsertPoolIdx + 1) % maxPoolSize;
+            this.worker = this.createWorker();
         }
-        // store worker idx into map for fast-mapping
-        return workersPool[dataSourceWorkers[this.id]];
+        return this.worker;
     }
 
     async initDataSource(properties = this.properties) {
@@ -216,12 +201,12 @@ class DataSource {
     }
 
     async removeWorker() {
-        if (this.id in dataSourceWorkers) {
+        if (isDefined(this.worker)) {
             return this.getWorker().postMessageWithAck({
                 message: 'remove-handler',
                 dsId: this.id
             }).then(() => {
-                delete dataSourceWorkers[this.id]; // delete index from pool
+                this.worker = undefined;
             });
         }
     }
