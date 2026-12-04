@@ -36,11 +36,16 @@ class AudioDataLayer extends BinaryDataLayer {
         super.init(properties);
 
         const props = {
-            sampleRate: 0
+            sampleRate: 0,
+            channels: 1
         };
 
         if (isDefined(properties.sampleRate)){
             props.sampleRate = properties.sampleRate;
+        }
+
+        if (isDefined(properties.channels)){
+            props.channels = properties.channels;
         }
 
         this.definedId('audioDataId', props);
@@ -50,6 +55,14 @@ class AudioDataLayer extends BinaryDataLayer {
                 this.updateProperty('sampleRate',await this.getFunc('getSampleRate')(rec, timestamp, options));
             };
             this.addFn(this.getDataSourcesIdsByProperty('getSampleRate'), fn);
+        }
+
+        // an interleaved frame cannot be split without knowing how many channels it carries
+        if (isDefined(properties.getChannels)){
+            let fn = async (rec, timestamp, options) => {
+                this.updateProperty('channels',await this.getFunc('getChannels')(rec, timestamp, options));
+            };
+            this.addFn(this.getDataSourcesIdsByProperty('getChannels'), fn);
         }
     }
 }
