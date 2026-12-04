@@ -14,9 +14,10 @@ import ConSysApi from "osh-js/core/datasource/consysapi/ConSysApi.datasource.js"
 import DataSynchronizer from 'osh-js/core/timesync/DataSynchronizer';
 import {Mode} from 'osh-js/core/datasource/Mode';
 
-const START_TIME = (new Date(Date.now() - 60 * 1000 * 2).toISOString());
-const END_TIME = (new Date().toISOString());
-const REPLAY_SPEED = 2.0;
+const currentTime = Date.now();
+const START_TIME = new Date(currentTime - 10 * 60 * 1000).toISOString();
+const END_TIME = new Date(currentTime).toISOString();
+const REPLAY_SPEED= 2.6;
 
 const commonDatasourceOpts = {
     endpointUrl:  'api.georobotix.io/ogc/t18/api',
@@ -76,10 +77,9 @@ dataSynchronizer.addDataSource(videoDataSource);
 // start streaming
 dataSynchronizer.connect();
 
-
 const connectGpsButtonElt = document.getElementById("connect-gps-button");
 const disconnectGpsButtonElt = document.getElementById("disconnect-gps-button");
-
+//
 const connectVideButtonElt = document.getElementById("connect-video-button");
 const disconnectVideoButtonElt = document.getElementById("disconnect-video-button");
 
