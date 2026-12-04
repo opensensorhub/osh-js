@@ -63,7 +63,6 @@
     "leaflet": "^1.9.4",
     "mapbox-gl": "^3.36.0",
     "moment": "^2.24.0",
-    "npm-install-webpack-plugin": "^4.0.5",
     "ol": "^10.11.0",
     "ol-layerswitcher": "^4.1.2",
     "patch-package": "^6.2.2",
