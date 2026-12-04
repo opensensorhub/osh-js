@@ -158,9 +158,11 @@ function updateTimestamps(start, end) {
 }
 
 function setTimeRange(newStartTimestamp, newEndTimestamp, mode, newReplaySpeed, newVersion, dsArray) {
-    reset();
-    disposeAlgo();
-    resetWorkerState();
+    if(isDefined(masterTimeInterval)) {
+        reset();
+        disposeAlgo();
+        resetWorkerState();
+    }
     
     startTimestamp = newStartTimestamp;
     endTimestamp = newEndTimestamp;
