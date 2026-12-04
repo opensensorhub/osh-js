@@ -152,8 +152,8 @@ class DelegateReplayHandler extends DelegateHandler {
             this.context.onChangeStatus(Status.FETCH_STARTED);
             if (this.status.cancel || data.length === 0) {
                 return;
-            } 
-                
+            }
+            
             this.handleData(data);
             lastTimestamp = data[data.length-1].timestamp;
 
@@ -274,9 +274,6 @@ class TimeSeriesHandler extends DataSourceHandler {
     }
 
     async updateDelegateHandler(properties) {
-        if (isDefined(this.delegateHandler)) {
-            await this.delegateHandler.disconnect();
-        }
         if (properties.mode === Mode.REAL_TIME) {
             this.delegateRealTimeHandler = new DelegateRealTimeHandler(this.context);
             this.delegateHandler = this.delegateRealTimeHandler;
@@ -293,12 +290,10 @@ class TimeSeriesHandler extends DataSourceHandler {
 
     async updateProperties(properties) {
         try {
-            this.timeBroadcastChannel.postMessage({
-                dataSourceId: this.dataSourceId,
-                type: EventType.TIME_CHANGED
-            });
-            await this.disconnect();
-
+            if (isDefined(this.delegateHandler)) {
+                await this.disconnect();
+            }
+            
             this.properties = {
                 ...this.properties,
                 ...properties
@@ -425,6 +420,10 @@ class TimeSeriesHandler extends DataSourceHandler {
     }
 
     async disconnect() {
+        this.timeBroadcastChannel.postMessage({
+            dataSourceId: this.dataSourceId,
+            type: EventType.TIME_CHANGED
+        });
         this.promiseDisconnect =  this.delegateHandler.disconnect();
         return this.promiseDisconnect;
     }
