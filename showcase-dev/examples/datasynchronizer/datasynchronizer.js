@@ -160,8 +160,8 @@ export function startDataSet(div, waitDisplayFactor, divError=null, expectedResu
   };
 }
 
-startStatic();
-startStaticWithTimeout();
+// startStatic();
+// startStaticWithTimeout();
 
 const simulButton = document.getElementById("simulation");
 const selectLine = document.getElementById("select-line");
