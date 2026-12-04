@@ -6,12 +6,13 @@ import ConSysApi from "osh-js/core/datasource/consysapi/ConSysApi.datasource.js"
 import DataSynchronizer from 'osh-js/core/timesync/DataSynchronizer';
 import {Mode} from 'osh-js/core/datasource/Mode';
 
-const START_TIME = '2012-06-29T14:32:34.099333251Z';
-const END_TIME = '2012-06-29T14:36:54.033333251Z';
+const currentTime = Date.now();
+const START_TIME = new Date(currentTime - 10 * 60 * 1000).toISOString();
+const END_TIME = new Date(currentTime).toISOString();
 
 
-const MIN_TIME = '2012-06-29T14:32:34.099333251Z';
-const MAX_TIME = '2055-06-29T14:36:54.033333251Z';
+const MIN_TIME = START_TIME;
+const MAX_TIME = END_TIME;
 const tls = true;
 
 const dsReplaySpeed = 2.6;
@@ -29,7 +30,7 @@ const commonDatasourceOpts = {
     endTime: END_TIME,
     minTime: MIN_TIME,
     maxTime: MAX_TIME,
-    mode: Mode.REAL_TIME,
+    mode: Mode.REPLAY,
     replaySpeed: dsReplaySpeed,
     prefetchBatchDuration: 10000,
     prefetchBatchSize: 250
@@ -61,16 +62,15 @@ const dataSynchronizer = new DataSynchronizer({
     masterTimeRefreshRate: 250,
     startTime: START_TIME,
     endTime: END_TIME,
-    mode: Mode.REAL_TIME,
+    minTime: MIN_TIME,
+    maxTime: MAX_TIME,
+    mode: Mode.REPLAY,
     dataSources: [
         droneLocationDataSource,
         droneVideoDataSource,
         droneOrientationDataSource,
     ]
 });
-
-// connects each DataSource
-dataSynchronizer.connect();
 
 droneVideoDataSource.subscribe((message) => displayVideo(message.values), [EventType.DATA])
 droneLocationDataSource.subscribe((message) => displayLocation(message.values), [EventType.DATA])
