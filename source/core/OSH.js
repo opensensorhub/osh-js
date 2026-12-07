@@ -31,7 +31,19 @@ export { default as  EllipseLayer } from './ui/layer/EllipseLayer.js';
 export { default as  ImageDrapingLayer } from './ui/layer/ImageDrapingLayer.js';
 export { default as  PointMarkerLayer } from './ui/layer/PointMarkerLayer.js';
 export { default as  PolylineLayer } from './ui/layer/PolylineLayer.js';
+export { default as  SdrLayer } from './ui/layer/SdrLayer.js';
 export { default as  ChartJsView } from './ui/view/chart/ChartJsView.js';
+export { default as  SdrView } from './ui/view/sdr/SdrView.js';
+export { default as  SdrModel } from './ui/view/sdr/SdrModel.js';
+export { default as  SdrSpectrumView } from './ui/view/sdr/SdrSpectrumView.js';
+export { default as  SdrWaterfallView } from './ui/view/sdr/SdrWaterfallView.js';
+export { default as  SdrControlView } from './ui/view/sdr/SdrControlView.js';
+export { default as  SdrStatusView } from './ui/view/sdr/SdrStatusView.js';
+export { default as  ReceiverProfile } from './ui/view/sdr/profile/ReceiverProfile.js';
+export { default as  RtlSdrProfile } from './ui/view/sdr/profile/RtlSdrProfile.js';
+export { default as  HtlProfile } from './ui/view/sdr/profile/HtlProfile.js';
+export { registerReceiverProfile, createReceiverProfile, getReceiverProfileIds }
+    from './ui/view/sdr/profile/ReceiverProfileRegistry.js';
 export { default as  CesiumView } from './ui/view/map/CesiumView.js';
 export { default as  MapboxView } from './ui/view/map/MapboxView.js';
 export { default as  DeckGlView } from './ui/view/map/DeckGlView.js';
@@ -51,6 +63,8 @@ export { default as  AudioFrequencyCanvasVisualizer } from './ui/view/audio/visu
 export { default as  AudioFrequencyChartJsVisualizer } from './ui/view/audio/visualizer/frequency/AudioFrequencyChartJsVisualizer.js';
 export { default as  AudioSpectrogramVisualizer } from './ui/view/audio/visualizer/spectrogram/AudioSpectrogramVisualizer.js';
 export { default as  AudioRollingSpectrogramCanvasVisualizer } from './ui/view/audio/visualizer/spectrogram/AudioRollingSpectrogramCanvasVisualizer.js';
+export { default as  AudioLevelCanvasVisualizer } from './ui/view/audio/visualizer/level/AudioLevelCanvasVisualizer.js';
+export { default as  PcmDecoder } from './ui/view/audio/decoder/PcmDecoder.js';
 export { default as  View } from './ui/view/View.js';
 // SWE API
 // export { default as  Command } from './sweapi/command/Command.js';
