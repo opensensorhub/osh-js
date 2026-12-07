@@ -76,7 +76,7 @@ class EllipseLayer extends Layer {
      * @param {Function} [properties.getSemiMinorAxis] - defines a function to return the semiMinorAxis
      * @param {Function} [properties.getHeight] - defines a function to return the height of the ellipse above the ellipsoid
      * @param {Function} [properties.getRotation] - defines a function to return the rotation of the ellipse
-     * @param {Function} [properties.getEllipseID] - map an id to a unique ellipse
+     * @param {Function} [properties.getEllipseId] - map an id to a unique ellipse
      */
     constructor(properties) {
         super(properties);
@@ -126,7 +126,7 @@ class EllipseLayer extends Layer {
             props.zIndex = properties.zIndex;
         }
 
-        this.definedId('ellipseID', props)
+        this.definedId('ellipseId', props)
 
         if (isDefined(properties.getPosition)){
             let fn = async (rec, timestamp, options) => {

@@ -1,19 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta http-equiv="X-UA-Compatible" content="chrome=1">
-  <meta name="viewport" content="initial-scale=1.0, user-scalable=no, width=device-width">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
-  <title>Showcase Examples</title>
-  <link rel="stylesheet" href="lib/bootstrap.min.css"/>
-  <link href="lib/prism.css" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-
-  <style>
-    body {
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="chrome=1"><meta name="viewport" content="initial-scale=1,user-scalable=no,width=device-width"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/><meta http-equiv="Pragma" content="no-cache"/><meta http-equiv="Expires" content="0"/><title>Showcase Examples</title><link rel="stylesheet" href="lib/bootstrap.min.css"/><link href="lib/prism.css" rel="stylesheet"/><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"><style>body {
       margin: 0;
       width: 100%;
       height: 100%;
@@ -200,72 +185,10 @@
         display: block;
         height: 64px;
         width: 64px;
-    }
-  </style>
-
-</head>
-
-<body>
-  <script src="https://code.jquery.com/jquery-3.4.0.min.js"></script>
-  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
-
-<div class="container">
-  <a id="github" href="https://github.com/opensensorhub/osh-js" style="">
-    <img src="https://github.blog/wp-content/uploads/2008/12/forkme_right_gray_6d6d6d.png?resize=149%2C149"
-         alt="Fork me on GitHub">
-  </a>
-  <a href="http://www.opensensorhub.org/">
-    <img id="logo" src="images/osh-logo-blacktext.png">
-  </a>
-  <div id="sample-list" class="row"></div>
-</div>
-
-<!-- card template -->
-<div id="card-template" hidden="true" aria-hidden="true">
-  <div class="col-md-4 p-3 d-flex">
-    <div class="card shadow-sm flex-fill">
-      <img class="bd-placeholder-img card-img-top" src=""/>
-      <div class="card-body">
-        <p class="card-text" style="margin-bottom:50px">sample description</p>
-        <div class="d-flex justify-content-between align-items-center" style="position:absolute; bottom:20px">
-          <div class="btn-group">
-            <button role="button" class="btn btn-sm btn-outline-secondary">View</button>
-            <!--<button type="button" class="btn btn-sm btn-outline-secondary">Edit</button>-->
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- modal dialog -->
-<div class="modal" id="sample-dialog" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-scrollable">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">OSH Sample</h5>
-        <button id="src-button" role="button" class="btn btn-sm btn-outline-secondary ml-auto">Toggle Source Code
-        </button>
-        <button id="shared-button" role="button" class="btn btn-sm btn-outline-secondary ml-auto share"><i class="fa fa-share-alt"></i></button>
-        <button role="button" class="close ml-2" data-dismiss="modal" aria-label="Close" id="close-button">
-          <span aria-hidden="true">&times;</span>
-        </button>
-      </div>
-      <div class="modal-body" >
-        <div id="sample-area" class="prettyprint"></div>
-        <pre id="pre-code" class="hide">
-          <code class="language-javascript"  id="src-code"></code>
-        </pre>
-      </div>
-    </div>
-  </div>
-</div>
-<script type="module">
-    // Init cesium token
+    }</style><script defer="defer" src="/bundle.js"></script></head><body><script src="https://code.jquery.com/jquery-3.4.0.min.js"></script><script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script><div class="container"><a id="github" href="https://github.com/opensensorhub/osh-js" style=""><img src="https://github.blog/wp-content/uploads/2008/12/forkme_right_gray_6d6d6d.png?resize=149%2C149" alt="Fork me on GitHub"> </a><a href="http://www.opensensorhub.org/"><img id="logo" src="images/osh-logo-blacktext.png"></a><div id="sample-list" class="row"></div></div><div id="card-template" hidden="true" aria-hidden="true"><div class="col-md-4 p-3 d-flex"><div class="card shadow-sm flex-fill"><img class="bd-placeholder-img card-img-top" src=""/><div class="card-body"><p class="card-text" style="margin-bottom:50px">sample description</p><div class="d-flex justify-content-between align-items-center" style="position:absolute; bottom:20px"><div class="btn-group"><button role="button" class="btn btn-sm btn-outline-secondary">View</button></div></div></div></div></div></div><div class="modal" id="sample-dialog" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">OSH Sample</h5><button id="src-button" role="button" class="btn btn-sm btn-outline-secondary ml-auto">Toggle Source Code</button> <button id="shared-button" role="button" class="btn btn-sm btn-outline-secondary ml-auto share"><i class="fa fa-share-alt"></i></button> <button role="button" class="close ml-2" data-dismiss="modal" aria-label="Close" id="close-button"><span aria-hidden="true">&times;</span></button></div><div class="modal-body"><div id="sample-area" class="prettyprint"></div><pre id="pre-code" class="hide">
+          <code class="language-javascript" id="src-code"></code>
+        </pre></div></div></div></div><script type="module">// Init cesium token
     import {Ion} from "cesium";
 
     Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI1ODY0NTkzNS02NzI0LTQwNDktODk4Zi0zZDJjOWI2NTdmYTMiLCJpZCI6MTA1N' +
-        'zQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NTY4NzI1ODJ9.IbAajOLYnsoyKy1BOd7fY1p6GH-wwNVMdMduA2IzGjA';
-</script>
-<script type="text/javascript" src="bundle.js"></script></body>
-</html>
+        'zQsInNjb3BlcyI6WyJhc3IiLCJnYyJdLCJpYXQiOjE1NTY4NzI1ODJ9.IbAajOLYnsoyKy1BOd7fY1p6GH-wwNVMdMduA2IzGjA';</script></body></html>

@@ -46,8 +46,6 @@
 import {isDefined, randomUUID} from "../../../utils/Utils.js";
 
 import {
-    when,
-    Cartographic,
     Cartesian3,
     Cartesian2,
     Color,
@@ -60,14 +58,11 @@ import {
     Matrix4,
     MaterialAppearance,
     Material,
-    sampleTerrain,
     GeometryInstance,
     PolygonGeometry,
     RectangleGeometry,
     Rectangle,
     Primitive,
-    createDefaultImageryProviderViewModels,
-    Viewer,
     WebMapServiceImageryProvider,
     EllipsoidTerrainProvider,
     NearFarScalar,
@@ -76,20 +71,20 @@ import {
     Ellipsoid,
     EncodedCartesian3,
     ScreenSpaceEventType,
-    CallbackProperty,
     ColorGeometryInstanceAttribute,
-    Scene, PolygonHierarchy, PerInstanceColorAppearance, GroundPrimitive,
+    PolygonHierarchy, GroundPrimitive,
     PolylineCollection,
     PrimitiveCollection,
     EllipseGeometry,
     BillboardCollection,
     LabelCollection,
-    InfoBox,
     Entity,
     Quaternion,
     ColorBlendMode,
     PerspectiveFrustum,
     FrustumGeometry,
+    FrustumOutlineGeometry,
+    PerInstanceColorAppearance,
     VertexFormat,
     CoplanarPolygonGeometry,
     GroundPolylineGeometry,
@@ -97,12 +92,15 @@ import {
     PolylineGeometry,
     PolylineColorAppearance,
     LabelStyle,
-    EllipsoidGeometry
-} from 'cesium';
+    Terrain
+} from "@cesium/engine";
+
+import { Viewer } from "@cesium/widgets";
+import "@cesium/widgets/Source/widgets.css";
 
 import ImageDrapingVS from "./shaders/ImageDrapingVS.js";
 import ImageDrapingFS from "./shaders/ImageDrapingFS.js";
-import "cesium/Build/Cesium/Widgets/widgets.css";
+import "@cesium/engine/Source/Widget/CesiumWidget.css";
 import MapView from "./MapView";
 import { FrustumPositionMode } from "../../layer/FrustumLayer";
 import { ImageDrapingPositionMode, GimbalEulerAngleOrder } from "../../layer/ImageDrapingLayer.js";
@@ -155,7 +153,7 @@ class CesiumView extends MapView {
      */
     constructor(properties) {
         super({
-            supportedLayers: ['marker', 'drapedImage', 'polyline', 'ellipse', 'polygon', 'coplanarPolygon', 'frustum'],
+            supportedLayers: ['marker', 'drapedImage', 'polyline', 'ellipse', 'polygon', 'coplanarPolygon', 'frustum', 'lob'],
             autoZoomOnFirstMarker: true,
             ...properties
         });
@@ -185,15 +183,16 @@ class CesiumView extends MapView {
 
         // #region snippet_cesiumview_default_cesiumprops_viewer_props
 
-        let imageryProviders = createDefaultImageryProviderViewModels();
-        if(options &amp;&amp; options.options &amp;&amp; options.options.layers) {
-            const imageryFilter = options.options.layers;
-            imageryProviders = imageryProviders.filter(el => imageryFilter.includes(el.name));
-        }
+        // let imageryProviders = createDefaultImageryProviderViewModels();
+        // if(options &amp;&amp; options.options &amp;&amp; options.options.layers) {
+        //     const imageryFilter = options.options.layers;
+        //     imageryProviders = imageryProviders.filter(el => imageryFilter.includes(el.name));
+        // }
         let viewerProps = {
             baseLayerPicker: true,
-            imageryProviderViewModels: imageryProviders,
-            selectedImageryProviderViewModel: imageryProviders[0],
+            // imageryProviderViewModels: imageryProviders,
+            // selectedImageryProviderViewModel: imageryProviders[0],
+            terrain: Terrain.fromWorldTerrain(),
             timeline: false,
             homeButton: false,
             navigationInstructionsInitiallyVisible: false,
@@ -273,7 +272,6 @@ class CesiumView extends MapView {
                     pitch : Math.toRadians(options.options.orientation.pitch),
                     roll : 0.0
                 }
-                console.log(cameraOpts.orientation)
             }
 
         }
@@ -284,6 +282,7 @@ class CesiumView extends MapView {
                 duration: 1.0
             });
         }
+        GroundPrimitive.initializeTerrainHeights();
     }
 
     render() {
@@ -323,15 +322,15 @@ class CesiumView extends MapView {
 
                 let featureId = entity &amp;&amp; entity._id || primitive &amp;&amp; primitive.id;
 
+
                 const layerId = that.getLayerId(featureId);
                 console.log ('featureId , layerId: ' + featureId + " , " + layerId  );
                 const layer = that.getLayer(layerId);
                 const layerObject = that.getLayerObject(layerId);
-
                 if(isDefined(entity)) {
                     that.viewer.selectedEntity = layerObject;
                     pickedFeature.pixel = movement.position;
-                    that.onMarkerLeftClick(layerId, pickedFeature, layer, movement);
+                    that.onMarkerLeftClick(layerId, pickedFeature, layer.props, movement);
                 } else {
                     // is primitive
                     //TODO: support primitive selection using tracking tool
@@ -375,10 +374,12 @@ class CesiumView extends MapView {
 
             that.viewer.selectedEntity = pickedFeature.id;
             pickedFeature.pixel = movement.position;
-            that.onMarkerRightClick(mId, pickedFeature, layer, movement);
+            that.onMarkerRightClick(mId, pickedFeature, layer.props, movement);
         };
 
         const onHover = (movement) => {
+            if (!movement) return;
+
             const pickedFeature = that.viewer.scene.pick(movement.endPosition);
             if (!isDefined(pickedFeature) || !isDefined(pickedFeature.id)) {
                 return;
@@ -396,7 +397,7 @@ class CesiumView extends MapView {
                 return;
             }
             pickedFeature.pixel = movement.endPosition;
-            that.onMarkerHover(mId, pickedFeature, layer, movement);
+            that.onMarkerHover(mId, pickedFeature, layer.props, movement);
         };
 
         this.viewer.screenSpaceEventHandler.setInputAction(onClick, ScreenSpaceEventType.LEFT_CLICK);
@@ -480,11 +481,11 @@ class CesiumView extends MapView {
         }
 
         // get ground altitude if non specified
-        if (!isDefined(properties.location.z) || isNaN(properties.location.z)) {
-            lonLatAlt[2] = this.getGroundAltitude(properties.location.x, properties.location.y);
-            if (lonLatAlt[2] > 1)
-                lonLatAlt[2] += 0.3;
-        }
+        // if (!isDefined(properties.location.z) || isNaN(properties.location.z)) {
+        //     lonLatAlt[2] = this.getGroundAltitude(properties.location.x, properties.location.y);
+        //     if (lonLatAlt[2] > 1)
+        //         lonLatAlt[2] += 0.3;
+        // }
 
         let rot = 0;
         if (isDefined(properties.orientation) &amp;&amp; isDefined(properties.orientation.heading)) {
@@ -509,30 +510,30 @@ class CesiumView extends MapView {
 
         if(!isModel) {
             billboardOpts = {
-                id: undefined,
+                // id: undefined,
                 name: label,
-                description: undefined,
-                position: undefined,
+                // description: undefined,
+                // position: undefined,
                 image: properties.icon,
                 scaleByDistance: new NearFarScalar(1000, 1.0, 10e6, 0.0),
-                alignedAxis: (this.viewer.camera.pitch &lt; -Math.PI / 4) &amp;&amp; properties.allowBillboardRotation ? Cartesian3.UNIT_Z : Cartesian3.ZERO, // Z means rotation is from north
-                rotation: rot,
-                horizontalOrigin: HorizontalOrigin.LEFT,
-                verticalOrigin: VerticalOrigin.TOP,
-                pixelOffset: iconOffset,
-                pixelOffsetScaleByDistance: new NearFarScalar(1000, 1.0, 10e6, 0.0),
-                eyeOffset: new Cartesian3(0, 0, -1 * properties.zIndex), // make sure icon always displays in front,
-                show: properties.visible,
+                // alignedAxis: (this.viewer.camera.pitch &lt; -Math.PI / 4) &amp;&amp; properties.allowBillboardRotation ? Cartesian3.UNIT_Z : Cartesian3.ZERO, // Z means rotation is from north
+                // rotation: rot,
+                // horizontalOrigin: HorizontalOrigin.LEFT,
+                // verticalOrigin: VerticalOrigin.TOP,
+                 pixelOffset: iconOffset,
+                // pixelOffsetScaleByDistance: new NearFarScalar(1000, 1.0, 10e6, 0.0),
+                // eyeOffset: new Cartesian3(0, 0, -1 * properties.zIndex), // make sure icon always displays in front,
+                // show: properties.visible,
                 heightReference: properties.defaultToTerrainElevation ? HeightReference.CLAMP_TO_GROUND : HeightReference.NONE,
                 scale: properties.iconScale,
-                imageSubRegion: undefined,
-                color: color,
+                // // imageSubRegion: undefined,
+                 color: color,
                 width: properties.iconSize[0],
                 height: properties.iconSize[1],
-                translucencyByDistance: undefined,
-                sizeInMeters: undefined,
-                distanceDisplayCondition: undefined,
-                disableDepthTestDistance: Number.POSITIVE_INFINITY
+                // translucencyByDistance: undefined,
+                // sizeInMeters: undefined,
+                // distanceDisplayCondition: undefined,
+                // disableDepthTestDistance: Number.POSITIVE_INFINITY
             }
         } else {
             modelOpts = {
@@ -609,12 +610,12 @@ class CesiumView extends MapView {
             orientation: orientation,
             id: id,
             billboard: billboardOpts,
-            model: modelOpts,
+            // model: modelOpts,
             label: labelOpts
         };
 
         if(!isDefined(entity)) {
-            const entity = this.viewer.entities.add(entityOpts)
+            const entity = this.viewer.entities.add(entityOpts);
 
             if (properties.selected) {
                 this.viewer.selectedEntity = entity;
@@ -655,6 +656,24 @@ class CesiumView extends MapView {
     removeMarkerFromLayer(entity, markerId) {
         this.viewer.entities.remove(entity);
         delete this.layerIdToMarkers[markerId]; // Added by TC- check with Mathieu
+        this.render();
+    }
+
+    // ----- LINE OF BEARING (LOB)
+    addLob(properties) {
+        let polyline = this.addPolyline(properties);
+    }
+
+    async updateLob(props) {
+        if (!isDefined(props.location)) {
+            return;
+        }
+        this.updatePolyline(props);
+        this.render();
+    }
+
+    removeLobFromLayer(entity) {
+        this.removePolylineFromLayer(entity);
         this.render();
     }
 
@@ -1313,8 +1332,30 @@ class CesiumView extends MapView {
             show: properties.visible
         });
 
+        const outlinePrimitive = new Primitive({
+            geometryInstances: new GeometryInstance({
+                geometry: new FrustumOutlineGeometry({
+                    frustum,
+                    origin,
+                    orientation: quat,
+                }),
+                attributes: {
+                    color: ColorGeometryInstanceAttribute.fromColor(
+                        Color.fromCssColorString(properties.borderColor)
+                    ),
+                },
+            }),
+            appearance: new PerInstanceColorAppearance({
+                flat: true,
+                translucent: false,
+                grid: true,
+            }),
+            asynchronous: false,
+        });
+
         const collection = new PrimitiveCollection();
         collection.add(frustumPrimitive);
+        collection.add(outlinePrimitive);
         this.viewer.scene.primitives.add(collection);
         return collection;
     }

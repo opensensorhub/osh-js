@@ -645,22 +645,22 @@
     <h5>Example</h5>
     
     <pre class="prettyprint"><code>import FFMPEGView from 'core/ui/view/video/FFMPEGView.js';
-
+ 
  let videoView = new FFMPEGView({
-  container: 'video-h264-container',
-  css: 'video-h264',
-  name: 'UAV Video',
-  framerate:25,
-  showTime: true,
-  showStats: true,
-    layers: [
-      new VideoDataLayer({
-        dataSourceId: videoDataSource.id,
-        getFrameData: (rec) => rec.videoFrame,
-        getTimestamp: (rec) => rec.timestamp
-      })
-  ]
-});</code></pre>
+ container: 'video-h264-container',
+ css: 'video-h264',
+ name: 'UAV Video',
+ framerate:25,
+ showTime: true,
+ showStats: true,
+ layers: [
+ new VideoDataLayer({
+ dataSourceId: videoDataSource.id,
+ getFrameData: (rec) => rec.videoFrame,
+ getTimestamp: (rec) => rec.timestamp
+ })
+ ]
+ });</code></pre>
 
 
 
@@ -694,6 +694,100 @@
 
     
         <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="onKeyFrameRequired"><span class="type-signature"></span>onKeyFrameRequired<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Called when the decoder needs a new keyframe before decoding again (reset, decoding error...).
+VideoView overrides it to go back to "skip until keyframe" mode.
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="CanvasView.html#onKeyFrameRequired">CanvasView#onKeyFrameRequired</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="core_ui_view_video_FFMPEGView.js.html">core/ui/view/video/FFMPEGView.js</a>, <a href="core_ui_view_video_FFMPEGView.js.html#line140">line 140</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         
             
@@ -842,7 +936,195 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core_ui_view_video_CanvasView.js.html">core/ui/view/video/CanvasView.js</a>, <a href="core_ui_view_video_CanvasView.js.html#line116">line 116</a>
+        <a href="core_ui_view_video_CanvasView.js.html">core/ui/view/video/CanvasView.js</a>, <a href="core_ui_view_video_CanvasView.js.html#line129">line 129</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="updateStatsText"><span class="type-signature">(protected) </span>updateStatsText<span class="signature">(width, height, codec)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Update the stats text, only when updateStatistics() has computed new values (about once per second).
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>width</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">the picture width</td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>height</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">the picture height</td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>codec</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">String</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">the codec name to display</td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="CanvasView.html#updateStatsText">CanvasView#updateStatsText</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="core_ui_view_video_CanvasView.js.html">core/ui/view/video/CanvasView.js</a>, <a href="core_ui_view_video_CanvasView.js.html#line156">line 156</a>
     </li></ul></dd>
     
 
@@ -943,7 +1225,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="core_ui_view_video_CanvasView.js.html">core/ui/view/video/CanvasView.js</a>, <a href="core_ui_view_video_CanvasView.js.html#line148">line 148</a>
+        <a href="core_ui_view_video_CanvasView.js.html">core/ui/view/video/CanvasView.js</a>, <a href="core_ui_view_video_CanvasView.js.html#line184">line 184</a>
     </li></ul></dd>
     
 
