@@ -1,0 +1,1 @@
+import Vue from"vue";import App from"./src/App.vue";import LoadScript from"vue-plugin-load-script";import Vuetify from"vuetify";import"vuetify/dist/vuetify.min.css";Vue.use(Vuetify),Vue.use(LoadScript),Vue.config.productionTip=!1,new Vue({vuetify:new Vuetify({theme:{dark:!0}}),render:e=>e(App)}).$mount("#app");
