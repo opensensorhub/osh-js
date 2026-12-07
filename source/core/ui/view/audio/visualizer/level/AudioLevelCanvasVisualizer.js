@@ -102,7 +102,7 @@ class AudioLevelCanvasVisualizer extends AudioCanvasVisualizer {
     }
 
     /**
-     * The RMS level of a decoded buffer, across every channel it carries.
+     * The RMS level of a decoded buffer.
      * @private
      * @param {AudioBuffer} buffer - the decoded buffer
      * @return {Number} the level (dBFS), rounded
@@ -111,19 +111,15 @@ class AudioLevelCanvasVisualizer extends AudioCanvasVisualizer {
         if (!isDefined(buffer) || buffer.length === 0) {
             return FLOOR_DB;
         }
-        let sumOfSquares = 0;
-        let count = 0;
-        for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-            const samples = buffer.getChannelData(channel);
-            for (let i = 0; i < samples.length; i++) {
-                sumOfSquares += samples[i] * samples[i];
-            }
-            count += samples.length;
-        }
-        if (count === 0) {
+        const samples = buffer.getChannelData(0);
+        if (samples.length === 0) {
             return FLOOR_DB;
         }
-        const rms = Math.sqrt(sumOfSquares / count);
+        let sumOfSquares = 0;
+        for (let i = 0; i < samples.length; i++) {
+            sumOfSquares += samples[i] * samples[i];
+        }
+        const rms = Math.sqrt(sumOfSquares / samples.length);
         return Math.round(20 * Math.log10(Math.max(1e-5, rms)));
     }
 

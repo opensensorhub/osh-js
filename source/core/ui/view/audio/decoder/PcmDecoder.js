@@ -74,12 +74,12 @@ export function toBytes(raw) {
 }
 
 /**
- * Decoder for uncompressed signed 16 bits PCM, mono or interleaved stereo.
+ * Decoder for uncompressed signed 16 bits mono PCM.
  *
  * It sits beside FfmpegAudio and WebCodecApi and answers to the same contract, so an AudioView
  * plays PCM the same way it plays an encoded stream. Unlike those two it decodes nothing: the
- * samples are already linear, so the work is scaling them to the floats the Web Audio API takes
- * and splitting the interleaved channels apart.
+ * samples are already linear, so the only work is scaling them to the floats the Web Audio API
+ * takes.
  *
  * Drivers that demodulate in place (an SDR receiver, for one) publish exactly this, which is why
  * it is worth a decoder of its own rather than a special case inside the view.
@@ -94,7 +94,6 @@ export function toBytes(raw) {
  *         dataSourceId: audioDataSource.id,
  *         getFrameData:  (rec) => rec.audioData,
  *         getSampleRate: (rec) => rec.sampleRate,
- *         getChannels:   (rec) => rec.channels,
  *         getTimestamp:  (rec) => rec.timestamp
  *     })]
  * });
@@ -105,12 +104,10 @@ class PcmDecoder {
      * @param {AudioContext} properties.audioCtx - the context the buffers are created on
      * @param {String} [properties.codec='pcm_s16le'] - the PCM flavour, its suffix giving the
      * byte order when a record does not
-     * @param {Number} [properties.channels=1] - the channel count assumed when a record carries none
      */
     constructor(properties) {
         this.audioCtx = properties.audioCtx;
         this.codec = isDefined(properties.codec) ? String(properties.codec).toLowerCase() : 'pcm_s16le';
-        this.channels = isDefined(properties.channels) ? properties.channels : 1;
         // only an explicit big endian codec switches the byte order: PCM is little endian by far
         // the most often, and a record saying nothing is taken to be
         this.littleEndian = !this.codec.endsWith('be');
@@ -124,8 +121,8 @@ class PcmDecoder {
     async decode(value, timestamp) {
         const payload = isDefined(value.frameData) ? value.frameData : value;
 
-        // already linear floats: the samples need no scaling, only splitting by channel. This is
-        // what the view's former 'raw' path took, and it is kept so that it still means that
+        // already linear floats: the samples need no scaling at all. This is what the view's
+        // former 'raw' path took, and it is kept so that it still means that
         if (payload instanceof Float32Array) {
             this.decodeFloat32(payload, value, timestamp);
             return;
@@ -141,79 +138,44 @@ class PcmDecoder {
             return;
         }
 
-        const channels = this.channelCountOf(value);
-        const sampleRate = (isDefined(value.sampleRate) && value.sampleRate > 0) ?
-            value.sampleRate : this.audioCtx.sampleRate;
-        // an interleaved frame carries one sample per channel per frame
-        const frameCount = Math.floor(sampleCount / channels);
-        if (frameCount === 0) {
-            return;
-        }
-
+        const sampleRate = this.sampleRateOf(value);
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
         let audioBuffer;
         try {
-            audioBuffer = this.audioCtx.createBuffer(channels, frameCount, sampleRate);
+            audioBuffer = this.audioCtx.createBuffer(1, sampleCount, sampleRate);
         } catch (e) {
-            console.warn('[PcmDecoder] could not create a buffer for ' + channels
-                + ' channels at ' + sampleRate + ' Hz:', e);
+            console.warn('[PcmDecoder] could not create a buffer at ' + sampleRate + ' Hz:', e);
             return;
         }
 
-        // de-interleave: the samples arrive L,R,L,R... and each channel wants its own array
-        for (let channel = 0; channel < channels; channel++) {
-            const target = audioBuffer.getChannelData(channel);
-            for (let frame = 0; frame < frameCount; frame++) {
-                const byteOffset = ((frame * channels) + channel) * 2;
-                target[frame] = view.getInt16(byteOffset, this.littleEndian) / 32768.0;
-            }
+        const target = audioBuffer.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) {
+            target[i] = view.getInt16(i * 2, this.littleEndian) / 32768.0;
         }
 
         this.onDecodedBuffer(audioBuffer, timestamp);
     }
 
     /**
-     * Wraps already linear samples, de-interleaving them when the record reports two channels.
+     * Wraps already linear samples.
      * @private
      */
     decodeFloat32(samples, value, timestamp) {
         if (samples.length === 0) {
             return;
         }
-        const channels = this.channelCountOf(value);
-        const frameCount = Math.floor(samples.length / channels);
-        if (frameCount === 0) {
-            return;
-        }
-        const sampleRate = (isDefined(value.sampleRate) && value.sampleRate > 0) ?
-            value.sampleRate : this.audioCtx.sampleRate;
-
-        const audioBuffer = this.audioCtx.createBuffer(channels, frameCount, sampleRate);
-        if (channels === 1) {
-            audioBuffer.copyToChannel(samples.subarray(0, frameCount), 0, 0);
-        } else {
-            for (let channel = 0; channel < channels; channel++) {
-                const target = audioBuffer.getChannelData(channel);
-                for (let frame = 0; frame < frameCount; frame++) {
-                    target[frame] = samples[(frame * channels) + channel];
-                }
-            }
-        }
+        const audioBuffer = this.audioCtx.createBuffer(1, samples.length, this.sampleRateOf(value));
+        audioBuffer.copyToChannel(samples, 0, 0);
         this.onDecodedBuffer(audioBuffer, timestamp);
     }
 
     /**
      * @private
-     * @return {Number} the channel count of a record, 1 or 2
+     * @return {Number} the sample rate of a record, the context's when it reports none
      */
-    channelCountOf(value) {
-        const reported = isDefined(value.channels) ? value.channels : this.channels;
-        const count = Number(reported);
-        if (isNaN(count) || count < 1) {
-            return 1;
-        }
-        // the Web Audio API takes more, but an interleaved PCM feed in the wild is mono or stereo
-        return Math.min(2, Math.floor(count));
+    sampleRateOf(value) {
+        return (isDefined(value.sampleRate) && value.sampleRate > 0) ?
+            value.sampleRate : this.audioCtx.sampleRate;
     }
 
     onDecodedBuffer(decodedBuffer, timestamp) {}

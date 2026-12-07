@@ -118,7 +118,6 @@ new SdrView({
         dataSourceId: audioDataSource.id,
         getFrameData:  (rec) => rec.result.audioData,
         getSampleRate: (rec) => rec.result.sampleRate,
-        getChannels:   (rec) => rec.result.channels,
         getTimestamp:  (rec) => new Date(rec.phenomenonTime).getTime()
     })],
     audioCodec: 'pcm_s16le',
@@ -130,15 +129,12 @@ new SdrView({
 ### Decoding
 
 Demodulated audio is uncompressed, so it is decoded by **PcmDecoder**, which sits beside `FfmpegAudio`
-and `WebCodecApi` and answers to the same contract. It reads signed 16 bits PCM, mono or interleaved
-stereo, de-interleaving the channels into the AudioBuffer. The payload is accepted as a typed array, an
-ArrayBuffer, an array of bytes or a base64 string, and `pcm_s16be` selects the big endian flavour.
-An already linear `Float32Array` passes through untouched.
+and `WebCodecApi` and answers to the same contract. It reads signed 16 bits mono PCM. The payload is
+accepted as a typed array, an ArrayBuffer, an array of bytes or a base64 string, and `pcm_s16be`
+selects the big endian flavour. An already linear `Float32Array` passes through untouched.
 
 The decoder is chosen from the codec: any of `pcm_s16le`, `pcm_s16be`, `pcm_s16`, `s16le`, `s16be`,
-`pcm` or `raw` picks it, anything else goes to the existing decoders. Give the channel count through
-***getChannels*** — an interleaved frame cannot be split without it, and a stereo frame read as mono
-plays at half speed.
+`pcm` or `raw` picks it, anything else goes to the existing decoders.
 
 ### Level meter and squelch
 

@@ -69,7 +69,6 @@ new AudioDataLayer({
     dataSourceId: spectrumDataSource.id,
     getFrameData:  (rec) => rec.result.audioData,
     getSampleRate: (rec) => rec.result.sampleRate,
-    getChannels:   (rec) => rec.result.channels,
     getTimestamp:  (rec) => new Date(rec.phenomenonTime).getTime()
 });
 ```
