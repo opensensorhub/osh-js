@@ -16,7 +16,7 @@
 
 import {DATA_SYNCHRONIZER_TOPIC, DATASOURCE_TIME_TOPIC} from "../Constants";
 import {assertDefined, isDefined} from "../utils/Utils";
-import DataSource, {getDataSourceWorkers} from "./DataSource.datasource";
+import DataSource from "./DataSource.datasource";
 import {Mode} from './Mode';
 
 /**

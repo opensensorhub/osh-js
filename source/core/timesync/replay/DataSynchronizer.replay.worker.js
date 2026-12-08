@@ -206,7 +206,7 @@ function initBroadcastChannel(dataTopic, timeTopic) {
         if (!dataSynchronizerAlgo) {
             return;
         }
-        if (event.data.type === EventType.DATA) {
+        if (event.data.type === EventType.DATA_NSYNC) {
             checkMasterTime();
             dataSynchronizerAlgo.push(event.data.dataSourceId, event.data.values);
         } else if (event.data.type === EventType.STATUS) {
@@ -328,6 +328,12 @@ async function onData(dataSourceId, dataBlock) {
         dataSourceId: dataSourceId,
         type: EventType.DATA
     });
+    if (dataSynchronizerBroadCastChannel) {
+        dataSynchronizerBroadCastChannel.postMessage({
+        values: [dataBlock],
+        type: EventType.DATA
+    });
+    }
 }
 
 self.onclose = function () {

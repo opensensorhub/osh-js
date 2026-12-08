@@ -355,7 +355,6 @@ class DataSynchronizerReplay {
         if(!this.dataSources.map(ds => ds.id).includes(dataSource.id)) {
             this.dataSources.push(dataSource);
             this.computeMinMax();
-            console.log('time changed');
             if (!this.initialized) {
                 console.log(`DataSynchronizer not initialized yet, add DataSource ${dataSource.id} as it`);
                 this.timeChanged();
