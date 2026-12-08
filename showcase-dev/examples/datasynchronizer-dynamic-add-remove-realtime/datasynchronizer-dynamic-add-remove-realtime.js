@@ -1,7 +1,7 @@
 import {EventType} from 'osh-js/core/event/EventType';
 import ConSysApi from "osh-js/core/datasource/consysapi/ConSysApi.datasource.js";
 import {Mode} from "osh-js/core/datasource/Mode";
-import DataSynchronizer from "../../../source/core/timesync/DataSynchronizer";
+import DataSynchronizer from "osh-js/core/timesync/DataSynchronizer";
 
 const commonDatasourceOpts = {
   endpointUrl:  'api.georobotix.io/ogc/t18/api',
@@ -34,7 +34,7 @@ const ds2 = new ConSysApi('MISB UAS - Platform Attitude', {
 
 
 const dataSynchronizer = new DataSynchronizer({
-  masterTimeRefreshRate: 50,
+  masterTimeRefreshRate: 250,
   mode: Mode.REAL_TIME,
   dataSources: []
 });
@@ -54,7 +54,7 @@ ds0.subscribe(async (message) => {
     if(ts) ds0Elt.innerText = new Date(ts).toISOString();
 }, [EventType.DATA]);
 ds1.subscribe(async (message) => {
-    const ts = message.values?.[0]?.data?.timestamp;
+    const ts = message.values[0].data?.timestamp;
     if(ts) ds1Elt.innerText = new Date(ts).toISOString();
 }, [EventType.DATA]);
 ds2.subscribe(async (message) => {

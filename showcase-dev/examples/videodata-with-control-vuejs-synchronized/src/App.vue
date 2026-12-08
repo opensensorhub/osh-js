@@ -94,13 +94,13 @@ export default {
 
     this.dataSynchronizer = new DataSynchronizer({
       replaySpeed: REPLAY_SPEED,
+      mode: Mode.REAL_TIME,
       startTime: START_TIME,
       endTime: END_TIME,
       dataSources: [videoDataSource0, videoDataSource1, videoDataSource2]
     })
 
-  // connects each DataSource
-      this.dataSynchronizer.connect();
+    this.dataSynchronizer.connect();
     // setTimeout(() => videoDataSource0.connect(),700);
     // setTimeout(() => videoDataSource1.connect(),1800);
     // setTimeout(() => videoDataSource2.connect(),1900);

@@ -32,6 +32,7 @@ const commonDatasourceOpts = {
     endTime: END_TIME,
     mode: Mode.REPLAY,
     replaySpeed: REPLAY_SPEED,
+    prefetchBatchSize: 50
 }
 
 const videoDataSource = new ConSysApi("drone-Video", {

@@ -56,7 +56,6 @@ export function displayVideo2(values) {
     let dataEvent;
     for(let i=0;i < values.length;i++) {
         dataEvent =  values[i];
-        console.log('dataevent.data', dataEvent)
         dataEvent.data.img.data = values[i].data.img.data.slice(0,5);
         if(++video2Count%MAX_TEXTAERA_NUMBER === 0) {
             video2DivElement.value = JSON.stringify([dataEvent]) + '\n';

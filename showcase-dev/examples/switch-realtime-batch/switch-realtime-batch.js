@@ -10,10 +10,9 @@ const dataContentElt = document.getElementById("data-content");
 const masterTimeElt = document.getElementById("master-time");
 
 const MODE = Mode.REPLAY;
-const START_TIME =(new Date(Date.now() - 60 * 1000 * 60 * 24).toISOString());
+const START_TIME =(new Date(Date.now() - 60 * 1000 * 5).toISOString());
 const END_TIME = (new Date(Date.now()).toISOString());
-const MIN_TIME = (new Date(Date.now() - 60 * 1000 * 60 * 24).toISOString());
-const MAX_TIME = (new Date(Date.now()).toISOString());
+const REPLAY_SPEED = 1.0;
 
 const tls = true;
 
@@ -30,11 +29,11 @@ const commonDatasourceOpts = {
     tls: tls,
     startTime: START_TIME,
     endTime: END_TIME,
-    minTime: MIN_TIME,
-    maxTime: MAX_TIME,
+    minTime: START_TIME,
+    maxTime: END_TIME,
     mode: MODE,
     prefetchBatchDuration: 10000,
-    prefetchBatchSize: 250
+    prefetchBatchSize: 50
 };
 
 const droneLocationDataSource = new ConSysApi('MISB UAS - Platform Location', {
@@ -50,12 +49,12 @@ const droneOrientationDataSource = new ConSysApi('MISB UAS - Platform Attitude',
 });
 
 const consysapiDataSynchronizer = new DataSynchronizer({
-    replaySpeed: 2,
-    masterTimeRefreshRate: 250,
+    replaySpeed: REPLAY_SPEED,
+    masterTimeRefreshRate: 1,
     startTime: START_TIME,
     endTime: END_TIME,
     dataSources: [
-        droneOrientationDataSource,
+        // droneOrientationDataSource,
         droneLocationDataSource
     ]
 });
@@ -75,7 +74,7 @@ async function startConSysApiExample() {
 
         await consysapiDataSynchronizer.connect();
     }
-
+    
     consysapiDataSynchronizer.subscribe(message => displayData(message), [EventType.DATA]);
     consysapiDataSynchronizer.subscribe(message => displayMasterTime(message), [EventType.MASTER_TIME]);
 }
@@ -83,10 +82,9 @@ async function startConSysApiExample() {
 startConSysApiExample()
 
 function displayData(data) {
-    console.log('DATA event:', data);
     const values = data.values;
-    dataContentElt.innerText = '';
-    dataContentElt.innerText += JSON.stringify(values,null,2) + "\n";
+    // dataContentElt.innerText = values[0].data.time;
+    dataContentElt.innerText = JSON.stringify(values,null,2) + "\n";
 }
 
 function displayMasterTime(message) {
