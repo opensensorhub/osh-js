@@ -382,9 +382,13 @@ class TimeSeriesHandler extends DataSourceHandler {
                console.warn('incompatible version, drop data');
            }
         }
+        let dataType = EventType.DATA;
+        if(this.properties.mode === Mode.REPLAY) {
+            dataType = EventType.DATA_NSYNC;
+        }
         this.broadcastChannel.postMessage({
             dataSourceId: this.dataSourceId,
-            type: EventType.DATA,
+            type: dataType,
             values: results
         });
         if (this.timeBroadcastChannel !== null) {
