@@ -2,8 +2,8 @@ const earthRadiusKMs = 6371;
 
 /**
  * Calculates the bearing between two geographic points.
- * @param point1 form { x: latitude in radians, y: longitude in radians }
- * @param point2 form { x: latitude in radians, y: longitude in radians }
+ * * @param {{x: number, y: number}} point1 - x: latitude en radians, y: longitude en radians
+ *  * @param {{x: number, y: number}} point2 - x: latitude en radians, y: longitude en radians
  * @returns {number}
  */
 function bearingTo(point1, point2) {
