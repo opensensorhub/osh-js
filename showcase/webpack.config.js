@@ -7,6 +7,11 @@ const webpack = require('webpack');
 var path = require('path');
 var fs = require('fs');
 
+const argMode = process.argv.indexOf('--mode');
+const mode = argMode > -1 ? process.argv[argMode + 1] : (process.argv.find(a => a.startsWith('--mode=')) || '').split('=')[1];
+const argPublicPath = process.argv.find(a => a.startsWith('publicPath='));
+const PUBLIC_PATH = argPublicPath ? argPublicPath.split('=')[1] : '/';
+
 let common = {
     resolve: {
         modules: [
@@ -38,15 +43,15 @@ let common = {
             test: /\.css$/i,
             use: ['style-loader', 'css-loader'],
         },
-        {
-            test: /\.js$/,
-            exclude: /node_modules/,
-            loader: 'esbuild-loader',
-            options: {
-                loader: 'js',  // Remove this if you're not using JSX
-                target: 'es2020'  // Syntax to compile to (see options below for possible values)
+            {
+                test: /\.js$/,
+                exclude: /node_modules/,
+                loader: 'esbuild-loader',
+                options: {
+                    loader: 'js',  // Remove this if you're not using JSX
+                    target: 'es2020'  // Syntax to compile to (see options below for possible values)
+                }
             }
-        }
         ]
     },
     node: {
@@ -62,7 +67,7 @@ module.exports = [{
     output: {
         filename: 'bundle.js',
         path: path.resolve(__dirname, 'dist'),
-        publicPath: '/',
+        publicPath: PUBLIC_PATH,
     },
     optimization: {
         minimize: false
@@ -130,11 +135,12 @@ const plug = {};
 for (let i = 0; i < directories.length; i++) {
     let example = 'examples/' + directories[i];
     let config = require(path.resolve(__dirname, './' + example + '/webpack.config.js'));
-
+    
     //
     config.output.path = path.resolve(__dirname, 'dist');
+    config.output.publicPath = PUBLIC_PATH;
     delete config.output.clean;
-
+    
     let currentPlugin = [new VueLoaderPlugin()];
     for (let j = 0; j < config.plugins.length; j++) {
         let plugin = config.plugins[j];
@@ -161,7 +167,7 @@ for (let i = 0; i < directories.length; i++) {
             { from: path.resolve(__dirname, './' + example + '/' + directories[i] + '.js'), to: 'js' }
         ]
     }));
-
+    
     if (fs.existsSync(path.resolve(__dirname, './' + example + '/src/App.vue'))) {
         currentPlugin.push(new CopyWebpackPlugin({
             patterns: [
@@ -169,13 +175,13 @@ for (let i = 0; i < directories.length; i++) {
             ]
         }));
     }
-
+    
     delete config.devServer;
     delete config.resolve;
     delete config.devtool;
     delete config.module;
     config.plugins = currentPlugin;
-
+    
     //
     module.exports.push({
         ...common,
