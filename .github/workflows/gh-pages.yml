@@ -1,19 +1,21 @@
-name: Deploy Latest Showcase and Demos to GitHub Pages
+name: Deploy Showcase and Demos to GitHub Pages
 on:
-  push:
-    branches: [master]
-    paths:
-      - 'showcase/**'
-      - 'demos/**'
-      - 'source/**'
-      - '.github/workflows/gh-pages-latest.yml'
   workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: 'Deploy target'
+        required: true
+        type: choice
+        options:
+          - dev
+          - latest
+        default: dev
 
 permissions:
   contents: write
 
 concurrency:
-  group: pages-dev
+  group: pages-${{ inputs.deploy_target }}
   cancel-in-progress: true
 
 jobs:
@@ -32,12 +34,17 @@ jobs:
         run: corepack enable
 
       # --- Showcase ----
-      - name: Install and Build showcase dependencies
+      - name: Install and build showcase
         run: yarn --cwd showcase install --frozen-lockfile && yarn --cwd showcase prod
+
+      # --- Showcase-dev (dev only) ---
+      - name: Install and build showcase-dev
+        if: inputs.deploy_target == 'dev'
+        run: yarn --cwd showcase-dev install --frozen-lockfile && yarn --cwd showcase-dev prod
 
       # ---- Demos ----
       - name: Build demo - 3dr-solo-uav-react-tsx
-        run:  yarn --cwd demos/3dr-solo-uav/3dr-solo-uav-react-tsx install --frozen-lockfile && yarn --cwd demos/3dr-solo-uav/3dr-solo-uav-react-tsx prod
+        run: yarn --cwd demos/3dr-solo-uav/3dr-solo-uav-react-tsx install --frozen-lockfile && yarn --cwd demos/3dr-solo-uav/3dr-solo-uav-react-tsx prod
       - name: Build demo - 3dr-solo-uav-react
         run: yarn --cwd demos/3dr-solo-uav/3dr-solo-uav-react install --frozen-lockfile && yarn --cwd demos/3dr-solo-uav/3dr-solo-uav-react prod
       - name: Build demo - 3dr-solo-uav-vuejs
@@ -62,7 +69,7 @@ jobs:
         run: |
           mkdir -p deploy/site/showcase
           mkdir -p deploy/showcase
-  
+
           mkdir -p deploy/demos/3dr-solo-uav-react
           mkdir -p deploy/demos/3dr-solo-uav-react-tsx
           mkdir -p deploy/demos/3dr-solo-uav-vuejs
@@ -73,10 +80,10 @@ jobs:
           mkdir -p deploy/demos/tasking
           mkdir -p deploy/demos/video-display-advanced-vuejs
           mkdir -p deploy/demos/video-display-vuejs
-          
-          cp -r showcase/dist/* deploy/showcase/          
+
+          cp -r showcase/dist/* deploy/showcase/
           cp -r showcase/dist/* deploy/site/showcase/
-          
+
           cp -r demos/3dr-solo-uav/3dr-solo-uav-react-tsx/dist/* deploy/demos/3dr-solo-uav-react-tsx
           cp -r demos/3dr-solo-uav/3dr-solo-uav-react/dist/* deploy/demos/3dr-solo-uav-react
           cp -r demos/3dr-solo-uav/3dr-solo-uav-vuejs/dist/* deploy/demos/3dr-solo-uav-vuejs
@@ -88,11 +95,19 @@ jobs:
           cp -r demos/video-display/video-display-advanced-vuejs/dist/* deploy/demos/video-display-advanced-vuejs
           cp -r demos/video-display/video-display-vuejs/dist/* deploy/demos/video-display-vuejs
 
+      - name: Copy showcase-dev
+        if: inputs.deploy_target == 'dev'
+        run: |
+          mkdir -p deploy/site/showcase-dev
+          mkdir -p deploy/showcase-dev
+          cp -r showcase-dev/dist/* deploy/showcase-dev/
+          cp -r showcase-dev/dist/* deploy/site/showcase-dev/
+
       # Deploy
       - name: Deploy to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages
           folder: deploy
-          target-folder: latest
-          clean: true # changing to true to clean out old files
+          target-folder: ${{ inputs.deploy_target }}
+          clean: true
