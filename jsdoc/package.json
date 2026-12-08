@@ -32,8 +32,8 @@
   "devDependencies": {
     "jaguarjs-jsdoc": "1.1.0",
     "jsdoc": "3.6.6",
-    "jsdoc-vuejs": "2.2.3",
-    "vue-template-compiler": "2.5.21",
-    "jsdoc-vuejs": "3.0.9"
+    "jsdoc-vuejs": "3.0.9",
+    "vue": "2.6.14",
+    "vue-template-compiler": "2.6.14"
   }
 }
