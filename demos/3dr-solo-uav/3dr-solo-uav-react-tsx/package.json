@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@zip.js/zip.js": "2.7.73",
     "react": "^17.0.2",
     "react-dom": "^17.0.2",
     "react-scripts": "4.0.3"
@@ -68,5 +67,11 @@
     "fs": false,
     "path": false,
     "os": false
+  },
+  "overrides": {
+    "@zip.js/zip.js": "2.7.34"
+  },
+  "resolutions": {
+    "@zip.js/zip.js": "2.7.34"
   }
 }

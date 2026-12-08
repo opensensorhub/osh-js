@@ -82,4 +82,10 @@ export default {
     overflow-x: hidden;
     margin:0;
   }
+
+  .video-mjpeg canvas {
+    width: 100% !important;
+    height: auto !important;
+    display: block;
+  }
 </style>

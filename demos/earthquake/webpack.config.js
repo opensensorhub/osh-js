@@ -49,7 +49,9 @@ module.exports = env => {
       },
       alias: {
         'vue$': 'vue/dist/vue.esm.js',
-        'osh-js': path.resolve(__dirname, '../../source')
+        'osh-js': path.resolve(__dirname, '../../source'),
+        '@deck.gl': path.resolve(__dirname, 'node_modules/@deck.gl'),
+        '@luma.gl': path.resolve(__dirname, 'node_modules/@luma.gl'),
       },
       extensions: ['*', '.js', '.vue', '.json']
     },

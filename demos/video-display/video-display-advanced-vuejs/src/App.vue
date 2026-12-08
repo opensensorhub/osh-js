@@ -252,6 +252,9 @@
   .v-content {
     background-color: #363636;
   }
+  canvas {
+    max-height:200px;
+  }
 
 </style>
 
