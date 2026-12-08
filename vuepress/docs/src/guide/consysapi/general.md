@@ -1,6 +1,6 @@
 # General
 
-The Swe API client allows access to all resources available on an OSH hub, including access to historical data, real-time data feeds and tasking.
+The Consys API client allows access to all resources available on an OSH hub, including access to historical data, real-time data feeds and tasking.
 
 [Here](http://docs.opensensorhub.org/v2/web/sensorweb-api/intro.html#rest-api) is the main documentation with examples.
 

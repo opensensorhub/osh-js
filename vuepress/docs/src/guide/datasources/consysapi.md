@@ -1,13 +1,13 @@
-# SweApiFetch
+# ConsysApi
 
-SweApiFetch is a specific DataSource to parse SweApi JSON data.
+ConsysApi is a specific DataSource to parse ConsysApi JSON data.
 
 The class inherits directly from [TimeSeriesDataSource](general.md).
 
 There are not specific properties for this DataSource.
 
 <br/>
-<DocumentationLoad path="/guide/api/SweApi.html"/>
+<DocumentationLoad path="/guide/api/ConsysApi.html"/>
 
 ## Parser
 
@@ -31,7 +31,7 @@ Often the available formats are:
 - application/swe+binary
 - application/swe+csv
 
-SweApi supports **MQTT** protocol. 
+ConsysApi supports **MQTT** protocol. 
 A **mqttOpts** property is available to setup prefix and endpointUrl of the Mqtt server.
 
 The general **endpointUrl** is still use for fetching resources only.
@@ -87,8 +87,8 @@ Result =  /api/datastreams/gal7w6j6v7n9/observations
 ```
 ## Example
 
-<<< @/../../showcase-dev/examples/datasource-sweapifetch/datasource-sweapifetch.js#snippet_datasource_sweapifetch
+<<< @/../../showcase-dev/examples/datasource-consysapi/datasource-consysapi.js#snippet_datasource_consysapi
 
 <hr class="demo-hr"/>
 
-<Example path="/showcase-dev/datasource-sweapifetch.html" style="border:none;width:100%;height: 200px" />
+<Example path="/showcase-dev/datasource-consysapi.html" style="border:none;width:100%;height: 200px" />
