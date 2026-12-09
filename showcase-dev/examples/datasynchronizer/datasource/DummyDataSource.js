@@ -1,12 +1,12 @@
-import DataSource from 'osh-js/core/datasource/DataSource.js';
-import DummyDataSourceWorker from './DummyDataSource.worker.js';
+import TimeSeriesDatasource from "osh-js/core/datasource/TimeSeries.datasource";
 
-class DummyDataSource extends DataSource {
+class DummyDataSource extends TimeSeriesDatasource {
     constructor(name, properties) {
         super(name, {
             reconnectTimeout: 1000 * 5, // default if not defined into properties
+            type: 'SosGetResult',
             ...properties
-        }, new DummyDataSourceWorker());
+        }, new Worker(new URL('./DummyDataSource.worker.js', import.meta.url), { type: 'module' }));
     }
 }
 

@@ -7,7 +7,7 @@
         @event='onControlEvent'
         :skipTimeStep="'60s'"
         :parseTime='parseTime'
-        :trackRealtime="'1h'"
+        :trackRealtime="false"
         v-if="dataSynchronizer"
     ></TimeController>
   </div>
@@ -15,11 +15,9 @@
 <script>
 import ChartJsView from 'osh-js/core/ui/view/chart/ChartJsView.js';
 import CurveLayer from 'osh-js/core/ui/layer/CurveLayer.js';
-import SosGetResult from 'osh-js/core/datasource/sos/SosGetResult.datasource.js';
 import TimeController from 'osh-js/vue/components/TimeController.vue';
-
+import ConSysApi from "osh-js/core/datasource/consysapi/ConSysApi.datasource.js";
 import DataSynchronizer from 'osh-js/core/timesync/DataSynchronizer';
-import {isDefined} from 'osh-js/core/utils/Utils';
 import {Mode} from 'osh-js/core/datasource/Mode';
 
 export default {
@@ -34,37 +32,45 @@ export default {
   },
   mounted() {
 
-    let startTime = (new Date(Date.now() - 60 * 1000 * 60 * 24).toISOString());
+    let startTime = (new Date(Date.now() - 60 * 1000 ).toISOString());
     let endTime = (new Date().toISOString());
 
     const opts = {
-      endpointUrl: "sensiasoft.net/sensorhub/sos",
-      offeringID: "urn:mysos:offering04",
+      endpointUrl:  'api.georobotix.io/ogc/t18/api',
+      protocol: 'mqtt',
+      mqttOpts: {
+        prefix: '/api',
+        endpointUrl: 'api.georobotix.io:443/ogc/t18'
+      },
       observedProperty: "http://sensorml.com/ont/swe/property/Weather",
       startTime: startTime,
       endTime: endTime,
+      minTime: startTime,
+      maxTime: endTime,
       timeOut: 100,
       mode: Mode.REPLAY,
-      tls: true
+      tls: true,
+      resource: '/datastreams/0tsop3f16nvp8/observations',
+      responseFormat: 'application/om+json'
     };
 
-    let chartDataSource1 = new SosGetResult("weather", {
+    let chartDataSource1 = new ConSysApi("Simulated Weather Sensor - weather", {
       ...opts
     });
 
-    let chartDataSource2 = new SosGetResult("weather", {
+    let chartDataSource2 = new ConSysApi("Simulated Weather Sensor - weather", {
       ...opts
     });
 
     this.view = new ChartJsView({
       container: 'container',
       layers: [
-          new CurveLayer({
+        new CurveLayer({
           dataSourceId: chartDataSource1.id,
           getValues: (rec, timestamp) => {
             return {
               x: timestamp,
-              y: rec.windSpeed
+              y: rec.result.temperature
             }
           },
           lineColor: 'rgba(0,220,204,0.5)',
@@ -79,7 +85,7 @@ export default {
           getValues: (rec, timestamp) => {
             return {
               x: timestamp,
-              y: rec.windSpeed - 0.02
+              y: rec.result.temperature - 0.02
 
             }
           },
@@ -93,7 +99,7 @@ export default {
       ],
       css: "chart-view",
       datasetOptions: {
-       tension: 0.2 // for 'line'
+        tension: 0.2 // for 'line'
       }
     });
 

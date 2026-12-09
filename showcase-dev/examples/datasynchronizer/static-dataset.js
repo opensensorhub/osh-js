@@ -11,21 +11,27 @@ export function startStatic() {
                 data: '(1) 25',
                 timeStamp: 25,
             },
-            terminate: function() {}
+            terminate: function() {},
+            getMinTimeAsTimestamp:function() { return 0;},
+            getMaxTimeAsTimestamp:function() { return 10000;}
         }, {
             dataSourceId: '1',
             data: {
                 data: '(1) 50',
                 timeStamp: 50,
             },
-            terminate: function() {}
+            terminate: function() {},
+            getMinTimeAsTimestamp:function() { return 0;},
+            getMaxTimeAsTimestamp:function() { return 10000;}
         }, {
             dataSourceId: '1',
             data: {
                 data: '(1) 75',
                 timeStamp: 75,
             },
-            terminate: function() {}
+            terminate: function() {},
+            getMinTimeAsTimestamp:function() { return 0;},
+            getMaxTimeAsTimestamp:function() { return 10000;}
         },
         {
             dataSourceId: '1',
@@ -33,7 +39,9 @@ export function startStatic() {
                 data: '(1) 100',
                 timeStamp: 100,
             },
-            terminate: function() {}
+            terminate: function() {},
+            getMinTimeAsTimestamp:function() { return 0;},
+            getMaxTimeAsTimestamp:function() { return 10000;}
         },
         /////
         {

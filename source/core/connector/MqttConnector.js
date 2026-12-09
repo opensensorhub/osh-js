@@ -76,8 +76,7 @@ class MqttConnector extends DataConnector {
     }
 
     getMqttProvider() {
-        let fullUrl = this.getUrl() ;
-
+        let fullUrl = this.getUrl();
         // only 1 provider by URL
         if(!this.mqttProvider) {
             let options = {
@@ -118,8 +117,7 @@ class MqttConnector extends DataConnector {
      */
     doRequest(topic = '',queryString= undefined) {
         const mqttProvider = this.getMqttProvider();
-
-        mqttProvider.subscribe(topic, this.onMessage).then(() => {
+        mqttProvider.subscribe(queryString ? topic+"?"+queryString : topic, this.onMessage).then(() => {
             this.onChangeStatus(Status.CONNECTED);
         });
     }
@@ -133,11 +131,6 @@ class MqttConnector extends DataConnector {
      * Disconnects and close the mqtt client.
      */
     async disconnect(topic) {
-        // does not call super to avoid reconnection logic and use the one of the mqtt.js lib
-        // this.checkStatus(Status.DISCONNECTED);
-        // this.init = false;
-        // this.closed = true;
-        // find the client
         const client = this.mqttProvider;
 
         if (isDefined(client) && client.isConnected()) {
@@ -149,8 +142,6 @@ class MqttConnector extends DataConnector {
                 return client.unsubscribe(topic);
             }
         }
-        //delete mqttProviders[this.getUrl()];
-        //console.warn(`Disconnected from ${this.getUrl()}`);
     }
 
     connect() {

@@ -7,7 +7,7 @@ There are properties to control the playback stream, server version, protocols, 
 **osh-js** comes with built-in datasource types:
 
 - [SosGetResult](sos.md)
-- [SweApiFetchJson](sweapifetch.md)
+- [ConsysApi](consysapi.md)
 
 ## Data parsing
 

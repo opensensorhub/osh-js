@@ -1,5 +1,5 @@
 import * as React from "react";
-declare type CustomValue = any;
+type CustomValue = any;
 interface Props {
     propA: CustomValue;
 }

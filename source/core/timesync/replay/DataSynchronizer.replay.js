@@ -112,7 +112,7 @@ class DataSynchronizerReplay {
         
         if (!Number.isFinite(maxTimestamp)) {
             maxTimestamp = isDefined(this.maxTimestamp) ? this.maxTimestamp : new Date('2055-01-01T00:00:00Z').getTime();
-        } else if (isDefined(this.maxTimestamp) && this.maxTimestamp < maxTimestamp) {
+        } else if (isDefined(this.maxTimestamp) && (this.forceMaxTimestamp || this.maxTimestamp < maxTimestamp)) {
             // intersect and takes the min of dataSynchronizer
             maxTimestamp = this.maxTimestamp;
         }
@@ -228,13 +228,24 @@ class DataSynchronizerReplay {
     }
     
     async setMaxTime(maxTime, resetStartTime = false) {
+        const followMax = !isDefined(this.properties.endTimestamp)
+            || this.properties.endTimestamp === this.properties.maxTimestamp;
+        
         this.maxTimestamp = new Date(maxTime).getTime();
-        if (resetStartTime) {
+        this.forceMaxTimestamp = true;
+        if (resetStartTime || followMax) {
             this.properties.endTimestamp = undefined;
         }
         this.computeMinMax();
+        if (!isDefined(this.properties.endTimestamp)) {
+            this.properties.endTimestamp = this.properties.maxTimestamp;
+        }
+        
         if (this.initialized) {
-            await this.updateAlgo();
+            await this.synchronizerWorker.postMessageWithAck({
+                message: 'set-max-time',
+                maxTimestamp: this.getEndTimeAsTimestamp()
+            });
         }
         this.timeChanged();
     }
@@ -344,7 +355,6 @@ class DataSynchronizerReplay {
         if(!this.dataSources.map(ds => ds.id).includes(dataSource.id)) {
             this.dataSources.push(dataSource);
             this.computeMinMax();
-            console.log('time changed');
             if (!this.initialized) {
                 console.log(`DataSynchronizer not initialized yet, add DataSource ${dataSource.id} as it`);
                 this.timeChanged();
@@ -434,17 +444,24 @@ class DataSynchronizerReplay {
      * Connects all dataSources
      */
     async connect() {
-        if (this.dataSources.length > 0) {
-            return this.checkInit().then(async () => {
-                const isConnected = await this.isConnected();
-                return isConnected? isConnected : this.doConnect();
-            });
+        if (this.dataSources.length === 0) return;
+        
+        await this.checkInit();
+        
+        if (!this.initialized || !isDefined(this.synchronizerWorker)) {
+            console.warn(`DataSynchronizer ${this.id}: not initialized, cannot connect`);
+            return false;
         }
+        
+        if (await this.isConnected()) {
+            return true;
+        }
+        return this.doConnect();
     }
     
     async checkInit() {
         if (!isDefined(this.init)) {
-            this.init = this.initDataSources();
+            this.init = this.initDataSources().catch(e => { this.init = undefined; throw e; });
         }
         return this.init;
     }
@@ -463,14 +480,24 @@ class DataSynchronizerReplay {
         this.checkStartEndTime();
         await this.updateAlgo();
         for (let dataSource of this.dataSources) {
-            await dataSource.setTimeRange(this.getStartTimeAsIsoDate(), this.getEndTimeAsIsoDate(), this.getReplaySpeed(), true);
+            await dataSource.setTimeRange(
+                this.getStartTimeAsIsoDate(), this.getEndTimeAsIsoDate(), this.getReplaySpeed(),
+                false, this.getMode(), this.version()
+            );
         }
         
-        
-        return this.synchronizerWorker.postMessageWithAck({
+        const timeSyncConnected = this.synchronizerWorker.postMessageWithAck({
             message: 'connect',
             version: this.version()
         });
+        
+        await Promise.all(this.dataSources.map(async ds => {
+            const dsIsConnected = !await ds.isConnected();
+            if (!dsIsConnected) {
+                await ds.doConnect();
+            }
+        }));
+        return timeSyncConnected;
     }
     
     /**

@@ -2,9 +2,12 @@
 
 var HtmlWebpackPlugin = require('html-webpack-plugin');
 var CopyWebpackPlugin = require('copy-webpack-plugin');
-const { CleanWebpackPlugin } = require('clean-webpack-plugin');
+const VueLoaderPlugin = require('vue-loader/lib/plugin');
+const webpack = require('webpack');
 var path = require('path');
 var fs = require('fs');
+const argPublicPath = process.argv.find(a => a.startsWith('publicPath='));
+const PUBLIC_PATH = argPublicPath ? argPublicPath.split('=')[1] : '/';
 
 let common = {
     resolve: {
@@ -13,11 +16,23 @@ let common = {
         ],
         alias: {
             'osh-js': path.resolve(__dirname, '../source')
+        },
+        fallback: {
+            fs: false,
+            path: false
         }
+    },
+    resolveLoader: {
+        modules: [
+            path.resolve(__dirname, 'node_modules'),
+        ]
     },
     module: {
         rules: [{
-            test: /\.(png|svg|jpg|gif)$/,
+            test: /\.vue$/,
+            loader: 'vue-loader'
+        }, {
+            test: /\.(png|svg|jpg|gif|woff|woff2|eot|ttf)$/,
             use: [
                 'file-loader',
             ],
@@ -27,20 +42,19 @@ let common = {
         },
         {
             test: /\.js$/,
+            exclude: /node_modules/,
             loader: 'esbuild-loader',
             options: {
                 loader: 'js',  // Remove this if you're not using JSX
-                target: 'es2015'  // Syntax to compile to (see options below for possible values)
+                target: 'es2020'  // Syntax to compile to (see options below for possible values)
             }
         }
         ]
     },
     node: {
-        // Resolve node module use of fs
-        fs: 'empty'
     },
     plugins: [
-        new CleanWebpackPlugin()
+        new VueLoaderPlugin()
     ]
 };
 
@@ -49,28 +63,31 @@ module.exports = [{
     entry: './index.js',
     output: {
         filename: 'bundle.js',
-        path: path.resolve(__dirname, 'dist')
+        path: path.resolve(__dirname, 'dist'),
+        publicPath: PUBLIC_PATH,
     },
     optimization: {
         minimize: false
     },
     devServer: {
-        contentBase: path.join(__dirname, 'dist'),
+        static: path.join(__dirname, 'dist'),
         compress: true,
         port: 9000,
         hot: true,
-        https:true
+        server: 'https'
     },
     devtool: 'eval-source-map',
     plugins: [
-        new CleanWebpackPlugin(),
+        new VueLoaderPlugin(),
         new HtmlWebpackPlugin({
             template: path.resolve(__dirname, 'index.html')
         }),
-        new CopyWebpackPlugin([
-            { from: path.resolve(__dirname, 'lib'), to: 'lib' },
-            { from: path.resolve(__dirname, 'images'), to: 'images' }
-        ])
+        new CopyWebpackPlugin({
+            patterns: [
+                { from: path.resolve(__dirname, 'lib'), to: 'lib' },
+                { from: path.resolve(__dirname, 'images'), to: 'images' }
+            ]
+        })
     ]
 }];
 
@@ -98,27 +115,48 @@ for (let i = 0; i < directories.length; i++) {
 
     //
     config.output.path = path.resolve(__dirname, 'dist');
+    config.output.publicPath = PUBLIC_PATH;
+    delete config.output.clean;
 
-    // removes clean webpack plugin because it is causing issues while copying files/dir
-    let currentPlugin = [];
+    let currentPlugin = [new VueLoaderPlugin()];
     for (let j = 0; j < config.plugins.length; j++) {
-        if (config.plugins[j].constructor.name !== 'CleanWebpackPlugin') {
-            currentPlugin.push(config.plugins[j]);
+        let plugin = config.plugins[j];
+        let name = plugin.constructor.name;
+        if (name === 'CleanWebpackPlugin' || name === 'VueLoaderPlugin') {
+            continue;
         }
+        if (name === 'DefinePlugin') {
+            currentPlugin.push(new webpack.DefinePlugin(plugin.definitions));
+            continue;
+        }
+        if (name === 'HtmlWebpackPlugin') {
+            currentPlugin.push(new HtmlWebpackPlugin(plugin.userOptions));
+            continue;
+        }
+        if (name === 'CopyWebpackPlugin') {
+            currentPlugin.push(new CopyWebpackPlugin({patterns: plugin.patterns, options: plugin.options}));
+            continue;
+        }
+        currentPlugin.push(plugin);
     }
-    currentPlugin.push(new CopyWebpackPlugin([
-        { from: path.resolve(__dirname, './' + example + '/' + directories[i] + '.js'), to: 'js' }
-    ]));
+    currentPlugin.push(new CopyWebpackPlugin({
+        patterns: [
+            { from: path.resolve(__dirname, './' + example + '/' + directories[i] + '.js'), to: 'js' }
+        ]
+    }));
 
     if (fs.existsSync(path.resolve(__dirname, './' + example + '/src/App.vue'))) {
-        currentPlugin.push(new CopyWebpackPlugin([
-            { from: path.resolve(__dirname, './' + example + '/src/App.vue'), to: 'vue/App_' + example + '.vue' },
-        ]));
+        currentPlugin.push(new CopyWebpackPlugin({
+            patterns: [
+                {from: path.resolve(__dirname, './' + example + '/src/App.vue'), to: 'vue/App_' + example + '.vue'}
+            ]
+        }));
     }
 
     delete config.devServer;
     delete config.resolve;
     delete config.devtool;
+    delete config.module;
     config.plugins = currentPlugin;
 
     //

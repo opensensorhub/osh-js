@@ -165,7 +165,7 @@ module.exports = (env) => {
                             '/guide/protocol/general.md',
                             '/guide/datasources/batch_replayspeed.md',
                             '/guide/datasources/sos.md',
-                            '/guide/datasources/sweapifetch.md',
+                            '/guide/datasources/consysapi.md',
                             {
                                 title: 'SPS',
                                 collapsable: true,
@@ -241,11 +241,11 @@ module.exports = (env) => {
                         ]
                     },
                     {
-                        title: 'SweAPI',
+                        title: 'ConsysApi',
                         collapsable: true,
                         children: [
-                            '/guide/sweapi/general.md',
-                            '/guide/sweapi/utility.md'
+                            '/guide/consysapi/general.md',
+                            '/guide/consysapi/utility.md'
                         ]
                     },
                     {

@@ -32,5 +32,11 @@
     "underscore": "1.13.2",
     "vuepress-plugin-auto-sidebar": "2.3.2",
     "worker-loader": "3.0.8"
+  },
+  "resolutions": {
+    "node-sass": "npm:sass@^1.72.0"
+  },
+  "overrides": {
+    "node-sass": "npm:sass@^1.72.0"
   }
 }
