@@ -1,26 +1,18 @@
 name: Deploy Showcase and Demos to GitHub Pages
 on:
   workflow_dispatch:
-    inputs:
-      deploy_target:
-        description: 'Deploy target'
-        required: true
-        type: choice
-        options:
-          - dev
-          - master
-        default: dev
 
 permissions:
   contents: write
 
 concurrency:
-  group: pages-${{ inputs.deploy_target }}
+  group: pages-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    if: github.ref_name == 'dev' || github.ref_name == 'master'
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -39,7 +31,7 @@ jobs:
 
       # --- Showcase-dev (dev only) ---
       - name: Install and build showcase-dev
-        if: inputs.deploy_target == 'dev'
+        if: github.ref_name == 'dev'
         run: yarn --cwd showcase-dev install --frozen-lockfile && yarn --cwd showcase-dev prod
 
       # ---- Demos ----
@@ -96,7 +88,7 @@ jobs:
           cp -r demos/video-display/video-display-vuejs/dist/* deploy/demos/video-display-vuejs
 
       - name: Copy showcase-dev
-        if: inputs.deploy_target == 'dev'
+        if: github.ref_name == 'dev'
         run: |
           mkdir -p deploy/site/showcase-dev
           mkdir -p deploy/showcase-dev
@@ -109,5 +101,5 @@ jobs:
         with:
           branch: gh-pages
           folder: deploy
-          target-folder: ${{ inputs.deploy_target }}
+          target-folder: ${{ github.ref_name }}
           clean: true

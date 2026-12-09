@@ -24,6 +24,26 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate branch for publish type
+        if: inputs.publish_type == 'release'
+        run: |
+          REF="${{ github.ref_name }}"
+          TYPE="${{ inputs.publish_type }}"
+
+          if [ "$TYPE" = "release" ]; then
+            # Only allow 'master'
+            if [[ "$REF" != "master" && ! "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Release publishes are only allowed from 'master' or a strict version tag (vX.Y.Z). Current ref: '$REF'"
+              exit 1
+            fi
+          elif [ "$TYPE" = "snapshot" ]; then
+            # Only allow snapshots from 'dev'
+            if [ "$REF" != "dev" ]; then
+              echo "::error::Snapshot publishes are only allowed from 'dev'. Current ref: '$REF'"
+              exit 1
+            fi
+          fi
+
       - name: Check out code
         uses: actions/checkout@v4
         with:
