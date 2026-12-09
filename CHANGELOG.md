@@ -1,5 +1,43 @@
 # Changelog
 
+## **3.1.6**
+### Additions
+- Added OAuth client support (`OAuthClient.js`) with token refresh, bundler-agnostic (#42)
+- Added H.265/HEVC video codec support (#47)
+- Added 360 video view support (#57)
+- Added external pop-up window video view support (#808)
+- Added `GeoUtils` utility module (#16)
+- Added Line of Bearing (LoB) layer for CesiumView with clamp-to-ground (#23)
+- Added `getLatest` support for point markers after datasources connect (#12)
+- Added `addImageOverlay()` to `LeafletView` for image overlays
+- Added icon color property to CesiumView billboards (#24, #39)
+- Added Cesium icon scale/offset configurability (#54)
+
+### Fixes
+- Fixed DataSynchronizer infinite loop on reconnection (#49)
+- Fixed DataSynchronizer first-connection initialization and duplicate connect calls
+- Fixed ConSys API initial request handling (#64)
+- Fixed LoB layer jitter (#65)
+- Fixed polyline layer clear error (#58)
+- Fixed ellipse layer ID casing bug (#815)
+- Fixed replay start when datasource is empty (#60)
+- Fixed time sync to send data to the correct topic via DataSynchronizer
+- Removed `fetchLatestTimestamp` from ConSys/SweApi for real-time streams
+- Fixed MQTT connector missing query string
+- Fixed per-instance reconnection interval (was module-level) for datasources
+- Fixed time validation check before setting time on datastream subscribe
+- Fixed PolylineLayer `isDefined` check for `getLocations`
+
+### Changes
+- Upgraded web workers to be compatible with Webpack 5 and Vite (#832)
+- Updated showcase examples for Webpack 5 compatibility (#832)
+- Added CI/CD pipeline for GitHub Pages deployment of showcase examples (#834, #854)
+- DataSynchronizer marked as DEPRECATED pending redesign
+- Updated H.264 parser and worker fixes (#38)
+- Updated CesiumView, LeafletView, and MapView alignment with viewer PR conventions (#51, #55, #62, #66)
+- Updated imports and exports cleanup (#53)
+- Bumped security dependency `prismjs` to 1.30.0 (#782)
+
 ## **3.1.5**
 ### Fixes
 Add forgotten offset parameter to `DataStream`'s `searchObservations()` method
