@@ -1,9 +1,5 @@
 name: Publish npm package
 on:
-  push:
-    branches: [dev]
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       publish_type:
@@ -31,7 +27,7 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name || github.ref }}
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -52,7 +48,7 @@ jobs:
         run: npm run build-package
 
       - name: Generate snapshot version
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_type == 'snapshot')
+        if: inputs.publish_type == 'snapshot'
         working-directory: build/osh-js
         run: |
           BASE_VERSION=$(node -p "require('./package.json').version")
@@ -64,12 +60,12 @@ jobs:
           npm version "$SNAPSHOT_VERSION" --no-git-tag-version
 
       - name: Publish snapshot to npm
-        if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_type == 'snapshot')) && !inputs.dry_run
+        if: inputs.publish_type == 'snapshot' && !inputs.dry_run
         working-directory: build/osh-js
         run: npm publish --tag snapshot --provenance --access public
 
       - name: Publish release to npm
-        if: (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_type == 'release')) && !inputs.dry_run
+        if: inputs.publish_type == 'release' && !inputs.dry_run
         working-directory: build/osh-js
         run: npm publish --tag latest --provenance --access public
 

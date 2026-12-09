@@ -8,7 +8,7 @@ on:
         type: choice
         options:
           - dev
-          - latest
+          - master
         default: dev
 
 permissions:
