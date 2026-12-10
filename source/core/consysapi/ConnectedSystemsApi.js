@@ -111,41 +111,37 @@ class ConnectedSystemsApi {
 
         const headers = await this.getHeaders();
 
-        return fetch(fullUrl, {
-                method: 'GET',
-                credentials: resolveFetchCredentials(headers),
-                headers: headers
-            }
-        ).then(function (response) {
-            if (!response.ok) {
-                const err = new Error(`Got ${response.status} response from ${this.baseUrl()}`);
-                err.response = response;
-                throw err;
-            }
-            return response.json();
+        const response = await fetch(fullUrl, {
+            method: 'GET',
+            credentials: resolveFetchCredentials(headers),
+            headers: headers
         });
+        if (!response.ok) {
+            const err = new Error(`Got ${response.status} response from ${this.baseUrl()}`);
+            err.response = response;
+            throw err;
+        }
+        return response.json();
     }
 
     async postAsJson(apiUrl, jsonPayload) {
         const fullUrl = this.baseUrl() +  apiUrl;
 
         const headers = await getAuthHeaders(this.networkProperties);
-
         headers['Accept'] = 'application/json';
         headers['Content-Type'] = 'application/json';
 
-        fetch(fullUrl, {
+        const response = await fetch(fullUrl, {
             method: 'POST',
             headers: headers,
            credentials: resolveFetchCredentials(headers),
             body: jsonPayload
-        }).then(function (response) {
-            if (!response.ok) {
-                const err = new Error(`Got ${response.status} response from ${fullUrl}`);
-                err.response = response;
-                throw err;
-            }
         });
+        if (!response.ok) {
+            const err = new Error(`Got ${response.status} response from ${fullUrl}`);
+            err.response = response;
+            throw err;
+        }
     }
 }
 export default ConnectedSystemsApi;
