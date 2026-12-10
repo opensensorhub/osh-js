@@ -113,7 +113,7 @@ class ConnectedSystemsApi {
 
         return fetch(fullUrl, {
                 method: 'GET',
-               credentials: resolveFetchCredentials(headers),
+                credentials: resolveFetchCredentials(headers),
                 headers: headers
             }
         ).then(function (response) {

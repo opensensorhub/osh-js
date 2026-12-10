@@ -50,7 +50,7 @@ class Collection {
 
         const jsonResponse = await fetch(fullUrl, {
             method: 'GET',
-           credentials: resolveFetchCredentials(headers),
+            credentials: resolveFetchCredentials(headers),
             headers: headers
         }).then((response) => {
             if (!response.ok) {
