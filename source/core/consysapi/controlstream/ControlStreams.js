@@ -44,7 +44,7 @@ class ControlStreams extends ConnectedSystemsApi {
     async searchControlStreams(controlStreamFilter = new ControlStreamFilter(), pageSize= 10, pageOffset = 0) {
         return new Collection(
             this.baseUrl() + API.controlstreams.search,
-            this.getHeaders(),
+            this.networkProperties,
             controlStreamFilter,
             pageSize,
             this.conSysApiControlStreamParser,

@@ -46,7 +46,7 @@ class Systems extends ConnectedSystemsApi {
     async searchSystems(systemFilter = new SystemFilter(), pageSize = 10, pageOffset = 0) {
         return new Collection(
             this.baseUrl() + API.systems.search,
-            await this.getHeaders(),
+            this.networkProperties,
             systemFilter,
             pageSize,
             this.conSysApiFetchSystemParser,

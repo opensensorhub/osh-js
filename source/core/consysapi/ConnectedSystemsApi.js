@@ -110,7 +110,6 @@ class ConnectedSystemsApi {
         const fullUrl = this.baseUrl() +  apiUrl + '?' +queryString;
 
         const headers = await this.getHeaders();
-
         const response = await fetch(fullUrl, {
             method: 'GET',
             credentials: resolveFetchCredentials(headers),
@@ -127,7 +126,7 @@ class ConnectedSystemsApi {
     async postAsJson(apiUrl, jsonPayload) {
         const fullUrl = this.baseUrl() +  apiUrl;
 
-        const headers = await getAuthHeaders(this.networkProperties);
+        const headers = await this.getHeaders();
         headers['Accept'] = 'application/json';
         headers['Content-Type'] = 'application/json';
 

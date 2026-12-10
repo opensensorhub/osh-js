@@ -46,7 +46,7 @@ class Observations extends ConnectedSystemsApi {
     async searchObservations(observationFilter = new ObservationFilter(), pageSize= 10, pageOffset = 0) {
         return new Collection(
             this.baseUrl() + API.observations.search,
-            this.getHeaders(),
+            this.networkProperties,
             observationFilter,
             pageSize,
             this.conSysApiFetchObservationParser,

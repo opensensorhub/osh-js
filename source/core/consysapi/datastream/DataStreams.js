@@ -44,7 +44,7 @@ class DataStreams extends ConnectedSystemsApi {
     async searchDataStreams(dataStreamFilter = new DataStreamFilter(), pageSize= 10, pageOffset = 0) {
         return new Collection(
             this.baseUrl() + API.datastreams.search,
-            this.getHeaders(),
+            this.networkProperties,
             dataStreamFilter,
             pageSize,
             this.conSysApiDataStreamParser,

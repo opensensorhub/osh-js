@@ -58,7 +58,7 @@ class ControlStream extends ConnectedSystemsApi {
         return new ObservationsCollection(
             this.baseUrl() + API.controlstreams.commands
                 .replace('{csid}',this.properties.id),
-            this.getHeaders(),
+            this.networkProperties,
             commandFilter,
             pageSize,
             this.conSysApiResultCollectionControlStreamParser,
@@ -82,7 +82,7 @@ class ControlStream extends ConnectedSystemsApi {
         this.stream().doRequest(
             API.controlstreams.commands
                 .replace('{csid}',this.properties.id),
-            controlFilter.toQueryString(),
+            controlStreamFilter.toQueryString(),
             'arraybuffer'
         );
     }
@@ -109,10 +109,10 @@ class ControlStream extends ConnectedSystemsApi {
      * @param {JSON} jsonPayload - the JSON payload
      * @param {CommandFilter} [commandFilter=new CommandFilter()] - default Command filter specifying the 'sysid' and 'csid'
      */
-    postCommand(jsonPayload, commandFilter = new CommandFilter()) {
+    async postCommand(jsonPayload, commandFilter = new CommandFilter()) {
         const apiUrl =  API.controlstreams.commands
                 .replace('{csid}', this.properties.id);
-        this.postAsJson(apiUrl, jsonPayload);
+        await this.postAsJson(apiUrl, jsonPayload);
     }
 
     /**
@@ -140,7 +140,7 @@ class ControlStream extends ConnectedSystemsApi {
         this.baseUrl() + API.controlstreams.status
             .replace('{csid}',
             this.properties.id),
-            this.getHeaders(),
+            this.networkProperties,
             controlStreamFilter,
             pageSize,
             this.conSysApiControlStreamStatusParser,

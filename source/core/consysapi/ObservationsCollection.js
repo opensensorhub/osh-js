@@ -20,8 +20,8 @@ class ObservationsCollection extends Collection {
     /**
      *
      */
-    constructor(url, headers, filter, pageSize, parser, pageOffset) {
-        super(url, headers, filter, pageSize, parser, pageOffset,'arraybuffer');
+    constructor(url, networkProperties, filter, pageSize, parser, pageOffset) {
+        super(url, networkProperties, filter, pageSize, parser, pageOffset,'arraybuffer');
     }
 
     async parseResponse(encodedResponse) {

@@ -71,7 +71,7 @@ class DataStream extends ConnectedSystemsApi {
     async searchObservations(observationFilter = new ObservationFilter(),  pageSize= 10, pageOffset=0) {
         return new ObservationsCollection(
             this.baseUrl() + API.datastreams.observations.replace('{id}',this.properties.id),
-            this.getHeaders(),
+            this.networkProperties,
             observationFilter,
             pageSize,
             this.conSysApiResultCollectionDatastreamParser,

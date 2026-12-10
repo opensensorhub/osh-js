@@ -45,7 +45,7 @@ class Commands extends ConnectedSystemsApi {
     async searchCommands(commandFilter = new CommandFilter(), pageSize= 10, pageOffset = 0) {
         return new Collection(
             this.baseUrl() + API.commands.search,
-            this.getHeaders(),
+            this.networkProperties,
             commandFilter,
             pageSize,
             this.conSysApiCommandParser,
