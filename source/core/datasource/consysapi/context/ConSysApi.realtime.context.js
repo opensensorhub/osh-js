@@ -29,8 +29,7 @@ class ConSysApiRealTimeContext extends ConSysApiContext {
             streamProtocol: properties.protocol
         };
         let filter;
-        let regex = new RegExp('\\/systems\\/(.*)\\/controlstreams\\/(.*)\\/status');
-
+        let regex = new RegExp('\\/controlstreams\\/(.*)\\/status'); // controlstreams/abc123/status
         this.streamObject = undefined;
 
         // check control status
@@ -40,8 +39,7 @@ class ConSysApiRealTimeContext extends ConSysApiContext {
             const match = regex.exec(properties.resource);
 
             this.streamObject = new ControlStream({
-                id: match[2],
-                'system@id': match[1]
+                id: match[1],
             }, networkProperties);
             this.streamFunction = function() {
                 this.streamObject.streamStatus(filter, (messages) => this.onStreamMessage(messages, filter.props.format));
