@@ -15,7 +15,7 @@
  ******************************* END LICENSE BLOCK ***************************/
 
 import SweCollectionDataParser from "../parsers/sweapi/collection/SweCollectionDataParser";
-import {getOAuthClient} from "../oauth/OAuthClient";
+import {getAuthHeaders, resolveFetchCredentials} from "../auth/AuthHeaders";
 
 class Collection {
     /**
@@ -46,18 +46,11 @@ class Collection {
         const queryString = `${this.filter.toQueryString()}&offset=${offset}&limit=${this.pageSize}`;
         const fullUrl = this.url + '?' + queryString;
 
-        const headers = {};
-        const oAuthClient = getOAuthClient();
-        if (oAuthClient !== null) {
-            const token = await oAuthClient.getValidToken();
-            if (token) {
-                headers['Authorization'] = 'Bearer ' + token;
-            }
-        }
+        const headers = await getAuthHeaders();
 
         const jsonResponse = await fetch(fullUrl, {
             method: 'GET',
-            credentials: 'include',
+           credentials: resolveFetchCredentials(headers),
             headers: headers
         }).then((response) => {
             if (!response.ok) {
