@@ -109,7 +109,7 @@ class ConnectedSystemsApi {
     async fetchAsJson(apiUrl, queryString) {
         const fullUrl = this.baseUrl() +  apiUrl + '?' +queryString;
 
-        const headers = await getAuthHeaders(this.networkProperties);
+        const headers = await this.getHeaders();
 
         return fetch(fullUrl, {
                 method: 'GET',
