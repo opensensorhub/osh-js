@@ -102,6 +102,9 @@ class ConnectedSystemsApi {
         this._network.stream.connector.connect();
     }
 
+    async getHeaders() {
+        return getAuthHeaders(this.networkProperties);
+    }
 
     async fetchAsJson(apiUrl, queryString) {
         const fullUrl = this.baseUrl() +  apiUrl + '?' +queryString;
