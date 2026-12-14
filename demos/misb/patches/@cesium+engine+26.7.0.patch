@@ -1,11 +1,11 @@
 diff --git a/node_modules/@cesium/engine/Source/Scene/Material.js b/node_modules/@cesium/engine/Source/Scene/Material.js
-index 53d4155..ae796a4 100644
+index d5bdbf1..6b5f54a 100644
 --- a/node_modules/@cesium/engine/Source/Scene/Material.js
 +++ b/node_modules/@cesium/engine/Source/Scene/Material.js
-@@ -834,6 +834,31 @@ function createTexture2DUpdateFunction(uniformId) {
+@@ -945,6 +945,31 @@ function createTexture2DUpdateFunction(uniformId) {
        return;
      }
- 
+
 +    if (uniformValue instanceof HTMLCanvasElement) {
 +      if (!uniformValue.drawing) {
 +        if (uniformChanged && defined(texture)) {

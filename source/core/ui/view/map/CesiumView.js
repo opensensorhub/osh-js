@@ -16,6 +16,7 @@
  ******************************* END LICENSE BLOCK ***************************/
 
 import {isDefined, randomUUID} from "../../../utils/Utils.js";
+import { EncodedCartesian3 } from '@cesium/core';
 
 import {
     Cartesian3,
@@ -41,7 +42,6 @@ import {
     HeadingPitchRoll,
     HeadingPitchRange,
     Ellipsoid,
-    EncodedCartesian3,
     ScreenSpaceEventType,
     ColorGeometryInstanceAttribute,
     PolygonHierarchy, GroundPrimitive,
