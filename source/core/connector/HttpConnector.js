@@ -17,6 +17,7 @@
 import DataConnector from './DataConnector.js';
 import {isDefined} from '../utils/Utils.js';
 import {Status} from './Status.js';
+import {resolveFetchCredentials} from "../auth/AuthHeaders";
 
 /**
  * Defines the AjaxConnector to connect to a remote server by making AjaxRequest.
@@ -82,7 +83,8 @@ class HttpConnector extends DataConnector {
         // default
         const promiseResponse = fetch(fullUrl, {
             method: this.method,
-            headers: this.headers
+            headers: this.headers,
+
         })
             .then(function process(response) {
                 if (!response.ok) {
@@ -120,6 +122,7 @@ class HttpConnector extends DataConnector {
                 'Content-Type': 'application/json',
                 ...this.headers
             },
+           credentials: resolveFetchCredentials(headers),
             body: payload
         });
     }

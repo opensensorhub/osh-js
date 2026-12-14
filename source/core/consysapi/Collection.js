@@ -15,14 +15,15 @@
  ******************************* END LICENSE BLOCK ***************************/
 
 import SweCollectionDataParser from "../parsers/consysapi/collection/SweCollectionDataParser";
+import {getAuthHeaders, resolveFetchCredentials} from "../auth/AuthHeaders";
 
 class Collection {
     /**
      *
      */
-    constructor(url, headers, filter, pageSize, parser,  pageOffset = 0, responseFormat = 'json') {
+    constructor(url, networkProperties, filter, pageSize, parser,  pageOffset = 0, responseFormat = 'json') {
         this.url = url;
-        this.headers = headers;
+        this.networkProperties = networkProperties;
         this.filter = filter;
         this.pageSize = pageSize;
         this.parser = parser;
@@ -45,11 +46,11 @@ class Collection {
     async fetchData() {
         const queryString = `${this.filter.toQueryString()}&offset=${this.pageOffset}&limit=${this.pageSize}`;
         const fullUrl = this.url + '?' + queryString;
-        const headers = this.headers ?? {};
+        const headers = await getAuthHeaders(this.networkProperties);
 
         const jsonResponse = await fetch(fullUrl, {
             method: 'GET',
-            credentials: 'include',
+           credentials: resolveFetchCredentials(headers),
             headers: headers
         }).then((response) => {
             if (!response.ok) {

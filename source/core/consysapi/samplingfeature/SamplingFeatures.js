@@ -46,7 +46,7 @@ class SamplingFeatures extends ConnectedSystemsApi {
     async searchSamplingFeatures(samplingFeatureFilter = new SamplingFeatureFilter(), pageSize= 10, pageOffset = 0) {
         return new Collection(
             this.baseUrl() + API.samplingFeatures.search,
-            this.getHeaders(),
+            this.networkProperties,
             samplingFeatureFilter,
             pageSize,
             this.conSysApiFetchSamplingFeatureParser,

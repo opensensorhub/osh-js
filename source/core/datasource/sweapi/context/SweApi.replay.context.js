@@ -30,7 +30,7 @@ class SweApiReplayContext extends SweApiContext {
             ...properties
         };
         let filter;
-        let regex = new RegExp('\\/systems\\/(.*)\\/controls\\/(.*)\\/status');
+        let regex = new RegExp('\\/controlstreams\\/(.*)\\/status'); // controlstreams/abc123/status
 
         // check control status
         if(regex.test(properties.resource)) {
@@ -39,8 +39,7 @@ class SweApiReplayContext extends SweApiContext {
             const match = regex.exec(properties.resource);
 
             let control = new Control({
-                id: match[2],
-                'system@id': match[1]
+                id: match[1],
             }, networkProperties);
             this.replayFunction = function(props, startTimestamp, endTimestamp) {
                 const controlFilter = this.createControlFilter({

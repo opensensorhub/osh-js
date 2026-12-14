@@ -18,7 +18,7 @@ import WebSocketConnector from "../connector/WebSocketConnector";
 import {assertDefined, isDefined} from "../utils/Utils";
 import MqttTopicConnector from "../connector/MqttTopicConnector";
 import MqttConnector from "../connector/MqttConnector";
-import {getOAuthClient} from "../oauth/OAuthClient";
+import {getAuthHeaders, resolveFetchCredentials} from "../auth/AuthHeaders";
 
 class SensorWebApi {
 
@@ -103,36 +103,15 @@ class SensorWebApi {
         this._network.stream.connector.connect();
     }
 
-    async getHeaders() {
-        const headers = {};
-
-        const oAuthClient = getOAuthClient();
-        if (oAuthClient !== null) {
-            const token = await oAuthClient.getValidToken();
-            if (token) {
-                headers['Authorization'] = 'Bearer ' + token;
-            }
-        } else if ('connectorOpts' in this.networkProperties) {
-            const opts = this.networkProperties.connectorOpts;
-            if ('username' in opts && 'password' in opts) {
-                headers['Authorization'] = 'Basic ' + btoa(opts.username + ':' + opts.password);
-            } else {
-                for (const key in opts) {
-                    headers[key] = opts[key];
-                }
-            }
-        }
-        return headers;
-    }
 
     async fetchAsJson(apiUrl, queryString) {
         const fullUrl = this.baseUrl() + apiUrl + '?' + queryString;
 
-        const headers = await this.getHeaders();
+        const headers = await getAuthHeaders(this.networkProperties);
 
         const response = await fetch(fullUrl, {
             method: 'GET',
-            credentials: 'include',
+            credentials: resolveFetchCredentials(headers),
             headers: headers
         });
 
@@ -147,14 +126,14 @@ class SensorWebApi {
     async postAsJson(apiUrl, jsonPayload) {
         const fullUrl = this.baseUrl() + apiUrl;
 
-        const headers = await this.getHeaders();
+        const headers = await getAuthHeaders(this.networkProperties);
         headers['Accept'] = 'application/json';
         headers['Content-Type'] = 'application/json';
 
         const response = await fetch(fullUrl, {
             method: 'POST',
             headers: headers,
-            credentials: 'include',
+           credentials: resolveFetchCredentials(headers),
             body: jsonPayload
         });
 
