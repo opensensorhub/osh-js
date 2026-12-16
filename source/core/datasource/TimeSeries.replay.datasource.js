@@ -221,6 +221,7 @@ class TimeSeriesReplayDatasource extends DataSource {
      */
     async disconnect() {
         if (isDefined(this.init)) {
+            await this.init
             try {
                 return this.getWorker().postMessageWithAck({
                     message: 'disconnect',
