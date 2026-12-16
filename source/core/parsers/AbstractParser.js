@@ -133,7 +133,7 @@ class DataRecordParser extends AbstractParser {
     }
 
     parse(dataTypeParser, props, resultParent) {
-        if(!this.name) {
+        if(!this.name || this.isRoot) {
             super.parse(dataTypeParser, props, resultParent);
         } else {
             // parse size of the array
