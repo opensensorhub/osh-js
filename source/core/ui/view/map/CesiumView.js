@@ -16,9 +16,9 @@
  ******************************* END LICENSE BLOCK ***************************/
 
 import {isDefined, randomUUID} from "../../../utils/Utils.js";
-import { EncodedCartesian3 } from '@cesium/core';
 
 import {
+    EncodedCartesian3,
     Cartesian3,
     Cartesian2,
     Color,
