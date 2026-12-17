@@ -58,15 +58,17 @@ class BinaryDataParser extends GenericParser {
             ...this.props,
             refs: propsEncoding.refs
         }, '');
+        this.rootName = rootElement.name;
     }
 
     parseDataBlock(arrayBuffer) {
         this.binaryDataTypeDecoder.setData(arrayBuffer);
-        let results = [];
-        while(this.binaryDataTypeDecoder.hasNextBlock()) {
+        const results = [];
+        while (this.binaryDataTypeDecoder.hasNextBlock()) {
             const res = {};
             this.parser.parse(this.binaryDataTypeDecoder, {}, res);
-            res['timestamp'] = new Date(res[this.parser.getTimePropertyName()]).getTime() + this.props.timeShift;
+            const root = this.rootName ? res[this.rootName] : res;
+            res['timestamp'] = new Date(root[this.parser.getTimePropertyName()]).getTime() + this.props.timeShift;
             results.push(res);
         }
         return results;

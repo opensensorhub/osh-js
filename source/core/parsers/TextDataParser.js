@@ -29,6 +29,7 @@ class TextDataParser extends GenericParser {
         };
 
         this.parser.init(rootElement, this.props, '');
+        this.rootName = rootElement.name;
     }
 
     parseDataBlock(input) {
@@ -39,11 +40,12 @@ class TextDataParser extends GenericParser {
             dataBlocks = input;
         }
         this.textDataTypeDecoder.setData(dataBlocks);
-        let results = [];
+        const results = [];
         while(this.textDataTypeDecoder.hasNextBlock()) {
             const res = {};
             this.parser.parse(this.textDataTypeDecoder, {}, res);
-            res['timestamp'] = new Date(res[this.parser.getTimePropertyName()]).getTime() + this.props.timeShift;
+            const root = this.rootName ? res[this.rootName] : res;
+            res['timestamp'] = new Date(root[this.parser.getTimePropertyName()]).getTime() + this.props.timeShift;
             results.push(res);
         }
         return results;
