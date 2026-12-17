@@ -1,5 +1,9 @@
 # Changelog
 
+## **3.1.7**
+### Fixes
+- Fixed `NaN` timestamps in `TextDataParser` and `BinaryDataParser` when the time field is nested under the root `DataRecord`
+
 ## **3.1.6**
 ### Additions
 - Added OAuth client support (`OAuthClient.js`) with token refresh, bundler-agnostic (#42)
